@@ -1,0 +1,2 @@
+## Režim: jeden projekt
+Celý projekt je v jednom repu a nemá architekturu systému. Rozhraní, která projekt poskytuje navenek (API pro klienty, webhooky) nebo používá (externí služby), popisuj ve specu toku, který je používá. Skill `check-architecture` se v tomto režimu nepoužívá.

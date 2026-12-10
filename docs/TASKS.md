@@ -1,0 +1,259 @@
+# Úkoly
+
+## Číslování
+- Nadpis záznamu je pouze ID (`### T-001`); název je v poli `Název`.
+- ID jdou postupně bez mezer: nové ID = nejvyšší existující ID v celém souboru + 1. Žádné číslo se nevynechává ani nerezervuje dopředu.
+- Úkol, který závisí čistě na práci člověka, má za číslem písmeno H (`T-007H`). Číslo sdílí stejnou řadu jako ostatní úkoly, H řadu nepřerušuje.
+- ID se nepřečíslovává, nepoužívá znovu a záznam se nemaže (zrušený úkol zůstává se stavem `zrušeno`), takže řada nikdy nemá díru.
+
+## Sprinty
+- Úkoly jsou rozdělené do sprintů. Každý sprint má sekci `## Sprint N (RRRR-MM-DD až RRRR-MM-DD)` s polem `Cíl` a pod ní své úkoly. Sprinty jdou za sebou bez mezer v číslech i v datech, délku určuje `sprintDays` v `.claude/workflow.json`.
+- Úkol, který zatím do žádného sprintu nepatří, je v sekci `## Backlog` na konci souboru.
+- Do kterého sprintu nový úkol patří, se domlouvá s uživatelem. Přesun do jiného sprintu přesune celý záznam, ID se nemění.
+- Když sprint skončí, dokončené a zrušené úkoly v něm zůstanou. Nedokončené se po domluvě s uživatelem přesunou do dalšího sprintu nebo do backlogu a do `Poznámky` se připíše, ze kterého sprintu přišly.
+- Nový sprint se zakládá, když dnešní datum je za koncem posledního sprintu a vzniká nebo se přesouvá úkol. Navazuje datem na předchozí.
+
+## Pravidla úkolů
+- Pořadí v souboru není závislost; závislosti jsou pouze v poli `Závislosti`.
+- Implementační úkol má ve `Vazby` kritéria `AC-xxx.y`, která splní. Oprava chyby nebo refaktoring odkazuje na kritérium, které oprava splní, nebo nemá vazbu. Ostatní úkoly odkazují na `D-xxx`, nebo nemají vazbu.
+- Stavy: `nezahajeno` → `dokonceno`, případně `blokovano` nebo `zruseno`. Úkol ke změně chování vzniká až se schváleným návrhem.
+- `dokonceno` vyžaduje vyplněné pole `Ověření` se skutečným výsledkem. Úkol, který měnil chování projektu, má upravené dotčené specy a jeho návrhy jsou přepsané na platný text.
+- Nadřazený úkol (`Typ: funkce`) zastřešuje podúkoly, které mají pole `Rodič`. Je `dokonceno`, až když v dokumentaci projektu nezůstal žádný jeho návrh, jeho požadavky jsou ve stavu `platí` a rozhraní jsou zapsaná v architektuře systému (když existuje). Podúkoly mohou být v různých sprintech.
+- Blokovaný úkol má důvod a podmínku odblokování; zrušený zachová důvod a jeho návrhy se smažou.
+- Když má projekt v `.claude/workflow.json` klíč `notionTasksDatabase`, je v Notionu zrcadlo tohoto souboru. Zdrojem pravdy je tento soubor, změny se do Notionu jen zapisují.
+
+## Vzor sprintu (není sprint)
+
+```markdown
+## Sprint 1 (2026-01-05 až 2026-01-18)
+
+- Cíl: Co má být na konci sprintu hotové a vidět.
+
+### T-001
+```
+
+## Vzor záznamu (není úkol, nevyčerpává ID)
+
+```markdown
+### T-001
+
+- Název: Stručný lidský název.
+- Cíl: Pozorovatelný výsledek.
+- Rodič: T-xxx, nebo žádný.
+- Vazby: AC-xxx.y, D-xxx, nebo žádné.
+- Rozsah: Co se mění; co je výslovně mimo úkol.
+- Závislosti: T-xxx, nebo žádné.
+- Riziko: Hlavní relevantní riziko.
+- Hotovo když: Kritéria z `Vazby` jsou ověřená; případné další podmínky.
+- Ověření:
+  - Plán: Jaké kontroly se provedou a jak.
+  - Výsledek: (vyplnit po provedení) revize, příkaz/postup, výstup,
+    prostředí, neprovedené kontroly, odchylky.
+- Stav: nezahajeno
+- Poznámky: (volitelné) důvod blokace/zrušení, odkaz na akceptaci.
+```
+
+## Vzor nadřazeného úkolu funkce (není úkol, nevyčerpává ID)
+
+```markdown
+### T-002
+
+- Název: Stručný lidský název funkce.
+- Typ: funkce
+- Požadavky: FR-xxx, NFR-xxx.
+- Rozhraní: Rozhraní v architektuře systému, která funkce mění, nebo žádná.
+- Rizika: Každé relevantní riziko ze sekce `Rizika` v `CLAUDE.md` → AC-xxx.y,
+  nebo „netýká se“ s důvodem.
+- Stav: nezahajeno
+- Poznámky: (volitelné)
+```
+
+## Sprint 1 (2026-12-10 až 2026-12-10)
+
+- Cíl: Základní úkoly ze zadání: soukromá zpráva /msg a seznam uživatelů /list fungují nad převzatým základem CSharpTcpChat.
+
+### T-001
+
+- Název: Základ projektu a protokol
+- Cíl: Solution `TcpChat.sln` s projekty `Common`, `Server`, `Client` a `Tests` se sestaví a celý protokol je v `Common/`.
+- Rodič: žádný
+- Vazby: D-001, D-005
+- Rozsah: Převzetí CSharpTcpChat bez projektu `Definitions`, projekt `Tests` (xUnit), `Message`, `MessageType`, `MessageValidator`, `LineReader` a `Limits` podle specs/protocol.md, kostra `Session` s odchozí frontou a writerem a `Router`, který jen deleguje (specs/server-sessions.md), port serveru z argumentu. Mimo úkol: logika jednotlivých funkcí.
+- Závislosti: žádné
+- Riziko: Neúplný `Message` donutí oba lidi později souběžně měnit `Message.cs`.
+- Hotovo když: `dotnet build` projde, unit testy `LineReader` (limit řádku) a `MessageValidator` (povinná pole každého typu) projdou.
+- Ověření:
+  - Plán: `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes`.
+  - Výsledek: (vyplnit po provedení)
+- Stav: nezahajeno
+- Poznámky: Dělá Bohuslav Čermák.
+
+### T-002
+
+- Název: Přihlášení, veřejný chat, /list a odpojení
+- Cíl: Klienti se přihlásí zprávou `hello`, píšou do veřejného chatu a vidí seznam uživatelů. Špatný nebo pomalý klient neovlivní ostatní.
+- Rodič: žádný
+- Vazby: AC-001.1, AC-001.2, AC-001.3, AC-003.1, NFR-001
+- Rozsah: `UserRegistry`, přihlášení a validace jména a klíče, veřejný chat přes `RoomManager` (jen veřejná místnost), `/list`, odpojení s úklidem, ochrana proti zahlcení 50 zpráv/s (specs/server-sessions.md, specs/rooms-history.md). Mimo úkol: místnosti, historie, `/nick`.
+- Závislosti: T-001
+- Riziko: Souběžné zápisy a odpojení uprostřed broadcastu shodí jiného klienta.
+- Hotovo když: Kritéria z `Vazby` jsou ověřená integračními testy se serverem na localhostu.
+- Ověření:
+  - Plán: `dotnet test` s integračními testy pro každé kritérium.
+  - Výsledek: (vyplnit po provedení)
+- Stav: nezahajeno
+- Poznámky: Dělá Bohuslav Čermák.
+
+### T-003
+
+- Název: Klient: argumenty, příkazy a zobrazení
+- Cíl: Klient bere adresu a port z argumentů, rozpozná všechny příkazy, `/msg` pošle celý víceslovný text a `/help` vypíše příkazy.
+- Rodič: žádný
+- Vazby: AC-002.1
+- Rozsah: `Program`, `ChatClient`, `CommandParser`, `ConsoleView` s čištěním řídicích znaků (specs/client.md). Mimo úkol: šifrování, soubory, TLS.
+- Závislosti: T-001
+- Riziko: Text od jiného uživatele podvrhne systémovou zprávu přes řídicí znaky.
+- Hotovo když: Unit testy `CommandParser` (všechny příkazy, víceslovný text, chybějící argumenty) a čištění výstupu projdou. AC-002.1 se ověří celé až s T-004.
+- Ověření:
+  - Plán: `dotnet test`, ruční spuštění klienta s `/help`.
+  - Výsledek: (vyplnit po provedení)
+- Stav: nezahajeno
+- Poznámky: Dělá Filip Patrman.
+
+### T-004
+
+- Název: Soukromé zprávy s E2EE
+- Cíl: `/msg` doručí šifrovanou zprávu jen příjemci, server vidí jen šifrovaný obsah a `/fingerprint` ukáže otisky klíčů.
+- Rodič: žádný
+- Vazby: AC-002.1, AC-002.2, AC-010.1, AC-010.2, AC-010.3
+- Rozsah: `KeyStore`, `E2eeCrypto`, `PrivateMessenger`, `PrivateRelay` (bez potvrzení o přečtení), `/fingerprint`, ochrana proti replay (specs/private-e2ee.md). Mimo úkol: `/msgr`.
+- Závislosti: T-002, T-003
+- Riziko: Podvržený klíč nebo opakovaný nonce v AES-GCM.
+- Hotovo když: Kritéria z `Vazby` jsou ověřená.
+- Ověření:
+  - Plán: Unit testy šifrování (pozměněný ciphertext, změna klíče, jiná velikost písmen ve jméně), integrační test s kontrolou zpráv procházejících serverem.
+  - Výsledek: (vyplnit po provedení)
+- Stav: nezahajeno
+- Poznámky: Dělá Filip Patrman.
+
+## Sprint 2 (2026-12-11 až 2026-12-11)
+
+- Cíl: Střední úkoly ze zadání: /nick, místnosti s historií, potvrzení o přečtení a rate limiting.
+
+### T-005
+
+- Název: Změna jména /nick
+- Cíl: Uživatel změní jméno, ostatní to vidí a obsazené jméno server zamítne.
+- Rodič: žádný
+- Vazby: AC-004.1, AC-004.2, AC-004.3
+- Rozsah: `nick` a `nickChanged` v `Session` a `UserRegistry` (specs/server-sessions.md). Mimo úkol: klientská část kromě zobrazení oznámení.
+- Závislosti: T-002
+- Riziko: Souběžné přejmenování na stejné jméno.
+- Hotovo když: Kritéria z `Vazby` jsou ověřená.
+- Ověření:
+  - Plán: Integrační testy a unit test souběhu `TryRename`.
+  - Výsledek: (vyplnit po provedení)
+- Stav: nezahajeno
+- Poznámky: Dělá Bohuslav Čermák.
+
+### T-006
+
+- Název: Místnosti a historie
+- Cíl: `/join`, `/leave`, `/rooms` a `/msg #room` fungují a nový uživatel dostane posledních 50 zpráv.
+- Rodič: žádný
+- Vazby: AC-006.1, AC-006.2, AC-009.1, AC-009.2, AC-009.3
+- Rozsah: `RoomRouter`, `RoomManager`, `Room`, `History` (specs/rooms-history.md). Mimo úkol: soukromé zprávy.
+- Závislosti: T-002
+- Riziko: Závod mezi přehráním historie a novou zprávou.
+- Hotovo když: Kritéria z `Vazby` jsou ověřená.
+- Ověření:
+  - Plán: Integrační testy pro každé kritérium.
+  - Výsledek: (vyplnit po provedení)
+- Stav: nezahajeno
+- Poznámky: Dělá Bohuslav Čermák.
+
+### T-007
+
+- Název: Potvrzení o přečtení /msgr
+- Cíl: Odesílatel `/msgr` dostane potvrzení, že příjemce zprávu zobrazil. Podvržená potvrzení server zahodí.
+- Rodič: žádný
+- Vazby: AC-005.1, AC-005.2, AC-007.3
+- Rozsah: `/msgr`, `receipt` v klientovi a evidence čekajících potvrzení v `PrivateRelay` (specs/private-e2ee.md).
+- Závislosti: T-004
+- Riziko: Záplava potvrzení zahltí frontu cizího uživatele.
+- Hotovo když: Kritéria z `Vazby` jsou ověřená.
+- Ověření:
+  - Plán: Integrační testy, včetně potvrzení bez odpovídající zprávy.
+  - Výsledek: (vyplnit po provedení)
+- Stav: nezahajeno
+- Poznámky: Dělá Filip Patrman.
+
+### T-008
+
+- Název: Rate limiting
+- Cíl: Nad 5 zpráv za sekundu server varuje a při opakování ztlumí uživatele na 10 s.
+- Rodič: žádný
+- Vazby: AC-007.1, AC-007.2
+- Rozsah: `RateLimiter` s `TimeProvider` a jeho napojení v `Session` (specs/rate-limit.md).
+- Závislosti: T-002
+- Riziko: Limit blokuje systémové zprávy nebo jde obejít.
+- Hotovo když: Kritéria z `Vazby` jsou ověřená.
+- Ověření:
+  - Plán: Unit testy s řízeným časem.
+  - Výsledek: (vyplnit po provedení)
+- Stav: nezahajeno
+- Poznámky: Dělá Bohuslav Čermák.
+
+## Sprint 3 (2026-12-12 až 2026-12-12)
+
+- Cíl: Pokročilé úkoly ze zadání (TLS, soubory) a připravené odevzdání s README.
+
+### T-009
+
+- Název: TLS a server.pin
+- Cíl: Spojení běží přes TLS a klient přijme jen certifikát se správným otiskem.
+- Rodič: žádný
+- Vazby: AC-008.1, AC-008.2, D-002
+- Rozsah: `Server/Tls.cs`, `Client/Tls.cs`, generování `server.pfx` a zápis `server.pin` (specs/tls.md).
+- Závislosti: T-002, T-003
+- Riziko: SChannel na Windows odmítne certifikát vygenerovaný jen v paměti.
+- Hotovo když: Kritéria z `Vazby` jsou ověřená, včetně prvního startu v prázdném adresáři.
+- Ověření:
+  - Plán: Integrační testy se správným a špatným otiskem v čistém adresáři.
+  - Výsledek: (vyplnit po provedení)
+- Stav: nezahajeno
+- Poznámky: Dělá Bohuslav Čermák.
+
+### T-010
+
+- Název: Přenos souborů
+- Cíl: `/send` přenese soubor do 1 MB po chuncích a příjemce ho bezpečně uloží do `downloads/`.
+- Rodič: žádný
+- Vazby: AC-011.1, AC-011.2, AC-011.3, AC-011.4, AC-011.5, AC-011.6, D-003
+- Rozsah: `FileSender`, `FileReceiver`, `SafeFileName`, `FileRelay` (specs/file-transfer.md).
+- Závislosti: T-002, T-003
+- Riziko: Zápis mimo `downloads/` nebo uložení poškozeného souboru.
+- Hotovo když: Kritéria z `Vazby` jsou ověřená.
+- Ověření:
+  - Plán: Unit testy `SafeFileName` a skládání chunků, integrační test přenosu a odpojení uprostřed.
+  - Výsledek: (vyplnit po provedení)
+- Stav: nezahajeno
+- Poznámky: Dělá Filip Patrman.
+
+### T-011
+
+- Název: README a ruční ověření spuštění
+- Cíl: README popisuje spuštění serveru a klienta, otisk certifikátu a všechny příkazy. Postup z README funguje.
+- Rodič: žádný
+- Vazby: AC-012.1
+- Rozsah: `README.md` (spuštění, `server.pin`, příkazy, kdo co udělal).
+- Závislosti: T-009
+- Riziko: README neodpovídá skutečnému chování.
+- Hotovo když: AC-012.1 je ověřené podle README na čistém klonu.
+- Ověření:
+  - Plán: Ruční postup z README na čistém klonu.
+  - Výsledek: (vyplnit po provedení)
+- Stav: nezahajeno
+- Poznámky: Dělá Filip Patrman.
+
+## Backlog

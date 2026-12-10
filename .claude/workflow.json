@@ -1,0 +1,7 @@
+{
+  "mode": "single",
+  "name": "TCP Chat",
+  "docsLanguage": "čeština",
+  "sprintDays": "1",
+  "workflowRepo": "bobcermak/agentic-workflow"
+}

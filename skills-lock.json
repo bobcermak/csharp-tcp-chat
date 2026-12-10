@@ -1,0 +1,37 @@
+{
+  "skills": {
+    "csharp-expert": {
+      "commit": "9303d2c59faa933076fb5f9b9efdb6bd6e72fcc0",
+      "computedHash": "b56e9a4f1976b6475ddbd3446e7f779d9508398b54d020f439afc2e05969987f",
+      "installMode": "copy",
+      "skillPath": "plugins/dotnet/skills/csharp-expert/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "find-skills": {
+      "commit": "2e23a462e251c5a93cb136196e6b01be07e3e748",
+      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
+      "installMode": "copy",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "scaffold-dotnet-test-project": {
+      "commit": "9303d2c59faa933076fb5f9b9efdb6bd6e72fcc0",
+      "computedHash": "b35ba5d27b0be587da942cbe87efb4441164dff4c5afe3b1b158bea937d9f331",
+      "installMode": "copy",
+      "skillPath": "plugins/dotnet-test/skills/scaffold-dotnet-test-project/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "test-anti-patterns": {
+      "commit": "9303d2c59faa933076fb5f9b9efdb6bd6e72fcc0",
+      "computedHash": "5991eef6aa53253ec6fad3011438ce4f99cd94eaf26e6c5a24ebcd9ac45ceba1",
+      "installMode": "copy",
+      "skillPath": "plugins/dotnet-test/skills/test-anti-patterns/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

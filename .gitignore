@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+
+# TLS certifikát a otisk serveru
+server.pfx
+server.pin
+
+# Přijaté soubory klienta
+downloads/
+
+# Lokální nastavení Claude Code
+.claude/settings.local.json

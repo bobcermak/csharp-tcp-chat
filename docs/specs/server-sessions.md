@@ -1,0 +1,47 @@
+# Spojení a uživatelé
+
+Jak server přijímá spojení, přihlašuje uživatele, drží registr jmen, mění jména, odpojuje a chrání se před zahlcením. Nepatří sem směrování zpráv (rooms-history, private-e2ee, file-transfer), oznámení o připojení a odpojení (rooms-history) ani TLS handshake (tls).
+
+Stav: schváleno. Vazby: (doplní úkoly).
+Kód: `Server/Program.cs`, `Server/ChatServer.cs`, `Server/Session.cs`, `Server/UserRegistry.cs`, `Server/Router.cs`. Požadavky: FR-001, FR-003, FR-004, FR-012, NFR-001.
+
+## Jak funguje
+
+1. `ChatServer` poslouchá na portu (výchozí 6464), pro každé přijaté spojení provede TLS handshake (spec tls) a spustí `Session` jako samostatný task. Výjimka v jedné relaci nikdy neopustí její task.
+2. `Session` čte řádky přes `LineReader`, deserializuje a validuje (spec protocol). První zpráva musí být `hello` do 10 s, jinak se spojení zavře.
+3. Přihlášení:
+   - Server zkusí importovat `publicKey` jako ECDH P-256. Neplatný klíč: `error` a zavření.
+   - Jméno se ověří (spec protocol) a atomicky zaregistruje v `UserRegistry`. Neplatné nebo obsazené jméno: `error` a zavření, ostatní nic nevidí.
+   - Úspěch: `welcome` s kanonickým jménem, pak vstup do veřejného chatu přes `RoomManager.Enter` (ten v jednom kroku pošle historii a oznámí příchod, spec rooms-history).
+4. Hlavní smyčka: zpráva projde ochranou proti zahlcení a rate limiterem (spec rate-limit), pak ji `Router` podle `type` předá jedné třídě: `list` a `nick` řeší `Session`, `chat`/`join`/`leave`/`rooms` `RoomRouter`, `private`/`receipt`/`keyRequest` `PrivateRelay`, `file*` `FileRelay`. `Router` sám nic nedělá, jen deleguje, aby každá funkce měla vlastní soubor.
+5. `list`: odpověď `list` s `items` = seřazená kanonická jména všech přihlášených.
+6. `nick`: `UserRegistry.TryRename(staré, nové)` pod zámkem registru. Selhání (neplatné, obsazené): `error` jen žadateli. Úspěch: relace přijme nové jméno, veřejný klíč a kontext zůstávají, všem přihlášeným se pošle `nickChanged`. Změna jen velikosti písmen vlastního jména je povolená.
+7. Odpojení (EOF, chyba IO, příliš dlouhý řádek, plná fronta, zahlcení): kdokoli může relaci jen **požádat o ukončení** zrušením jejího `CancellationToken`. Úklid dělá výhradně vlastní task relace, mimo cizí zámky, právě jednou: odregistrování jména, `RoomManager.Exit` (oznámení odchodu), zrušení přenosů souborů (`FileRelay`), uzavření fronty, počkání na writer nejdéle 2 s, zavření spojení.
+
+Zápis do klienta:
+- Každá `Session` má frontu odchozích zpráv (`Channel<Message>`) a jeden writer task, který z ní zapisuje do proudu. Ostatní relace jen vkládají do fronty (`TryWrite`), nikdy nepíšou do proudu přímo.
+- Fronta je omezená počtem (1000 zpráv) i odhadem bajtů (4 MB). Když se do ní nedá vložit, vkládající jen zruší token té relace (pomalý klient) a pokračuje.
+- Chyba a zavření (obsazené jméno, dlouhý řádek): `error` se vloží do fronty, fronta se uzavře (`Complete`) a spojení se zavře až po vyprázdnění nebo po 2 s.
+
+Ochrana proti zahlcení: všechny zprávy od klienta (i ty, které rate limit nepočítá, a neplatné řádky) mají hrubý strop 50 za sekundu. Překročení = odpojení odesílatele.
+
+## Data
+
+- `UserRegistry`: slovník jméno → `Session` (`StringComparer.OrdinalIgnoreCase`) pod jedním zámkem, jen v paměti.
+- `Session`: kanonické jméno, veřejný klíč E2EE, aktuální kontext, rate limiter, odchozí fronta, `CancellationTokenSource`.
+
+## Stavy
+
+`čeká na hello` → `přihlášena` → `odpojuje se` → `ukončena`. Zprávy ve stavu `odpojuje se` se už nezpracovávají a do fronty se nic nevkládá.
+
+## Chyby a výpadky
+
+- Neplatná zpráva: `error` odesílateli, relace pokračuje (NFR-001).
+- Příliš dlouhý řádek, IO chyba, plná fronta, zahlcení: odpojí se jen tento klient. Odesílatel broadcastu, při kterém se fronta jiného klienta zaplnila, pokračuje.
+- Souběžné `nick` na stejné jméno: zámek registru, uspěje právě jeden.
+- Restart serveru: všechny relace a stav zmizí, klienti vidí odpojení.
+
+## Konfigurace
+
+- Argumenty serveru: `[port]` (výchozí 6464), `--cert <cesta>` (spec tls), `--max-line <bajty>` (výchozí 262144), `--history <počet>` (spec rooms-history), rate limit parametry (spec rate-limit), `--max-file <bajty>` (spec file-transfer).
+- Konstanty: čekání na `hello` 10 s, fronta 1000 zpráv a 4 MB, strop zahlcení 50 zpráv/s, čekání na writer při zavření 2 s.
