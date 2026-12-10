@@ -19,7 +19,7 @@ Server bere port (výchozí 6464), klient adresu a port serveru (výchozí 127.0
 - Bohuslav Čermák
 - Filip Patrman
 
-Kdo co udělal, je u jednotlivých úkolů v `docs/TASKS.md`.
+Kdo co udělal, je u jednotlivých úkolů v `docs/TASKS.md`. Prompty pro AI má každý ve vlastní složce v `prompts/`.
 
 ## Dokumentace
 
