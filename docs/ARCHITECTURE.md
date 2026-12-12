@@ -4,7 +4,7 @@ Přehled toho, jak projekt funguje uvnitř. Soubor se načítá v každém sezen
 
 ## Přehled
 
-Solution `TcpChat.sln` má čtyři projekty: `Common` (protokol a sdílené typy), `Server` (konzolový server), `Client` (konzolový klient) a `Tests` (xUnit). Klient a server spolu mluví přes jedno TCP spojení zabalené do TLS. Každý řádek je jedna zpráva `Message` v JSON.
+Solution `TcpChat.sln` má čtyři projekty: `Common` (protokol a sdílené typy), `Server` (konzolový server), `Client` (konzolový klient) a `Tests` (xUnit). Klient a server spolu mluví přes jedno TCP spojení zabalené do TLS. Každý řádek je jedna zpráva `Message` v JSON. Mimo solution je ukázkový nástroj `tools/Spy`: proxy, která vypisuje provoz mezi klienty a serverem (co vidí útočník na síti).
 
 Server drží veškerý stav v paměti: uživatele, místnosti, historii a stav rate limitu. Každý klient má na serveru vlastní `Session` s frontou odchozích zpráv, do proudu zapisuje jen její writer. `Router` zprávy jen deleguje na samostatné třídy podle funkce, aby se dva lidé nepotkávali ve stejném souboru. Soukromé zprávy a jejich klíče řeší klienti mezi sebou, server přeposílá jen šifrovaný obsah.
 

@@ -254,6 +254,6 @@
   - Plán: Ruční postup z README na čistém klonu.
   - Výsledek: (vyplnit po provedení)
 - Stav: nezahajeno
-- Poznámky: Dělá Filip Patrman.
+- Poznámky: Dělá Filip Patrman. README (spuštění, příkazy, konfigurace, funkce, architektura, `tools/Spy`, kdo co udělal) udělal 2026-12-12 Bohuslav Čermák. Filipovi zbývá doplnit postup s `server.pin` po T-009, přepnout TLS a soubory v tabulce funkcí na hotové a ručně ověřit postup na čistém klonu.
 
 ## Backlog
