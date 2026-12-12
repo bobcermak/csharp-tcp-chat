@@ -184,8 +184,8 @@
 - Hotovo když: Kritéria z `Vazby` jsou ověřená.
 - Ověření:
   - Plán: Integrační testy, včetně potvrzení bez odpovídající zprávy.
-  - Výsledek: (vyplnit po provedení)
-- Stav: nezahajeno
+  - Výsledek: 2026-12-12, Windows 10, .NET SDK 9.0.301, necommitnutý stav nad 76770ad. Integrační testy v `Tests/ReceiptTests.cs`: AC-005.1 `Ac005_1_SenderGetsReceiptReferringToTheMessage` (skuteční klienti přes záznamovou proxy: B zprávu vidí, A vypíše „B si přečetl/a zprávu (…)“, `refId` potvrzení = `id` soukromé zprávy s `requestReceipt`), AC-005.2 `Ac005_2_PlainPrivateMessageSendsNoReceipt` (po `/msg` neprojde žádný `receipt`), AC-007.3 `Ac007_3_ForgedReceiptIsDroppedAndReceiptFloodDisconnectsOnlySender` (podvržené potvrzení server tiše zahodí, 60 potvrzení naráz odpojí jen odesílatele, bob nic nedostane a dál chatuje). Navíc: `ReceiptPassesOnlyFromRecipientOfAMessageThatAskedForIt` (potvrzení zprávy bez žádosti, od cizího uživatele a druhé potvrzení neprojdou), potvrzení po přejmenování odesílatele, unit testy `PendingReceipts` (spotřebování, 60 s, strop 100 bez potvrzených, úklid po odpojení) a `PrivateMessenger` (jedno potvrzení po zobrazení, žádné po replay, server nemůže přepnout `requestReceipt`, strop 10 potvrzení/s, náhled nerozdělí emoji). `dotnet build`: 0 chyb, 0 upozornění. `dotnet test`: 304 úspěšných, 0 neúspěšných, 0 přeskočených, desetkrát po sobě po opravách z review. `dotnet format --verify-no-changes`: bez změn. Ručně: server na portu 6482 a dva klienti `Client.dll`, alice po `/msgr bob ahoj, prectes si to?` vypsala „bob si přečetl/a zprávu (ahoj, prectes si to?)“, po `/msg` žádné potvrzení. Odchylky: oproti návrhu server neověřuje `target` receiptu, potvrzení doručí uložené relaci odesílatele (kvůli `/nick` mezi zprávou a potvrzením), a klient posílá nejvýš 10 automatických potvrzení za sekundu. Obojí je zapsané ve specu private-e2ee a 2026-12-12 to schválil Bohuslav Čermák.
+- Stav: dokonceno
 - Poznámky: Dělá Bohuslav Čermák.
 
 ### T-008

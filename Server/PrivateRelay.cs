@@ -2,8 +2,10 @@ using Common;
 
 namespace Server;
 
-internal sealed class PrivateRelay(UserRegistry users)
+internal sealed class PrivateRelay(UserRegistry users, TimeProvider? time = null)
 {
+    private readonly PendingReceipts _receipts = new(time ?? TimeProvider.System);
+
     // Answers key requests and forwards private messages unchanged; the encrypted fields are never read, stored or logged.
     public Task HandleAsync(Session session, Message message)
     {
@@ -34,6 +36,10 @@ internal sealed class PrivateRelay(UserRegistry users)
                         Tag = message.Tag,
                         RequestReceipt = message.RequestReceipt,
                     });
+                    if (message.RequestReceipt)
+                    {
+                        _receipts.Add(message.Id!, session, recipient);
+                    }
                 }
                 else
                 {
@@ -42,12 +48,25 @@ internal sealed class PrivateRelay(UserRegistry users)
 
                 break;
             case MessageType.Receipt:
-                session.Send(Message.ErrorText("Potvrzení o přečtení zatím není k dispozici.", message.Id));
+                if (_receipts.TryConsume(message.RefId!, session) is { } original)
+                {
+                    original.Send(new Message
+                    {
+                        Type = MessageType.Receipt,
+                        Id = message.Id,
+                        Sender = session.Name,
+                        Target = original.Name,
+                        RefId = message.RefId,
+                    });
+                }
+
                 break;
         }
 
         return Task.CompletedTask;
     }
+
+    public void Disconnected(Session session) => _receipts.Forget(session);
 
     private static void NotConnected(Session session, Message message) =>
         session.Send(Message.ErrorText($"Uživatel {message.Target} není připojen.", message.Id));

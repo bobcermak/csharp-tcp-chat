@@ -200,6 +200,9 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
             case MessageType.Private:
                 await _messenger!.HandleIncomingAsync(message);
                 return;
+            case MessageType.Receipt:
+                _messenger!.HandleReceipt(message);
+                return;
         }
 
         view.Show(message);
@@ -236,6 +239,9 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
             case CommandKind.Private:
                 await _messenger!.SendAsync(command.Target!, command.Text!);
                 return;
+            case CommandKind.PrivateWithReceipt:
+                await _messenger!.SendAsync(command.Target!, command.Text!, requestReceipt: true);
+                return;
             case CommandKind.Fingerprint:
                 await _messenger!.ShowFingerprintAsync(command.Target!);
                 return;
@@ -270,9 +276,6 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
                 return null;
             case CommandKind.Invalid:
                 view.Error(command.Text!);
-                return null;
-            case CommandKind.PrivateWithReceipt:
-                view.Error("Potvrzení o přečtení zatím není k dispozici.");
                 return null;
             case CommandKind.Send:
                 view.Error("Přenos souborů zatím není k dispozici.");

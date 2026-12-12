@@ -292,6 +292,7 @@ internal sealed class Session
         RequestClose();
         _server.Users.Remove(this);
         _server.Rooms.Exit(this, disconnected: true);
+        _server.Router.Disconnected(this);
         _outgoing.Writer.TryComplete();
         if (await Task.WhenAny(writer, Task.Delay(_server.Limits.WriterDrainTimeout)) != writer)
         {

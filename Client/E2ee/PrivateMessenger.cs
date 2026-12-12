@@ -8,6 +8,9 @@ internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, 
 {
     private const int ReplayWindow = 1000;
     private const int MaxActionsPerRequest = 20;
+    private const int MaxAwaitedReceipts = 100;
+    private const int PreviewLength = 30;
+    private const int MaxReceiptsPerSecond = 10;
     private static readonly TimeSpan DefaultKeyTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan RefreshCooldown = TimeSpan.FromSeconds(2);
 
@@ -16,8 +19,11 @@ internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, 
     private readonly Dictionary<string, string> _requestByTarget = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, long> _lastRefresh = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, SeenIds> _seen = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _awaitedReceipts = [];
+    private readonly Queue<string> _awaitedOrder = new();
+    private readonly Queue<long> _receiptTimes = new();
 
-    public Task SendAsync(string target, string text) => RequestKeyAsync(new PendingSend(target, text));
+    public Task SendAsync(string target, string text, bool requestReceipt = false) => RequestKeyAsync(new PendingSend(target, text, requestReceipt));
 
     public Task ShowFingerprintAsync(string target) => RequestKeyAsync(new PendingFingerprint(target));
 
@@ -61,7 +67,7 @@ internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, 
             switch (action)
             {
                 case PendingSend toSend:
-                    await SendEncryptedAsync(peer, toSend.Text);
+                    await SendEncryptedAsync(peer, toSend.Text, toSend.RequestReceipt);
                     break;
                 case PendingFingerprint when !fingerprintShown:
                     fingerprintShown = true;
@@ -101,6 +107,21 @@ internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, 
         }
     }
 
+    // Shows a read receipt for a message we sent with /msgr; receipts for unknown or already confirmed messages are ignored.
+    public void HandleReceipt(Message receipt)
+    {
+        string? preview;
+        lock (_lock)
+        {
+            _awaitedReceipts.Remove(receipt.RefId!, out preview);
+        }
+
+        if (preview is not null)
+        {
+            view.Info($"{receipt.Sender} si přečetl/a zprávu ({preview})");
+        }
+    }
+
     public void HandleNickChanged(string oldName, string newName)
     {
         keys.Rename(oldName, newName);
@@ -122,6 +143,10 @@ internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, 
             if (MarkSeen(peer.Name, message.Id!))
             {
                 view.Write(ConsoleView.FormatPrivate(peer.Name, text));
+                if (message.RequestReceipt && MaySendReceipt())
+                {
+                    await send(Message.Create(MessageType.Receipt) with { Target = peer.Name, RefId = message.Id });
+                }
             }
 
             return;
@@ -136,11 +161,16 @@ internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, 
         view.Error($"Soukromou zprávu od {peer.Name} nejde ověřit (pozměněná nebo jiný klíč), zahozena.");
     }
 
-    private async Task SendEncryptedAsync(PeerKey peer, string text)
+    private async Task SendEncryptedAsync(PeerKey peer, string text, bool requestReceipt)
     {
         var id = Message.NewId();
-        var associatedData = E2eeCrypto.AssociatedData(id, keys.OwnFingerprint, peer.Fingerprint, requestReceipt: false);
+        var associatedData = E2eeCrypto.AssociatedData(id, keys.OwnFingerprint, peer.Fingerprint, requestReceipt);
         var payload = E2eeCrypto.Encrypt(peer.AesKey, associatedData, text);
+        if (requestReceipt)
+        {
+            AwaitReceipt(id, text);
+        }
+
         await send(new Message
         {
             Type = MessageType.Private,
@@ -149,7 +179,55 @@ internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, 
             Nonce = payload.Nonce,
             Ciphertext = payload.Ciphertext,
             Tag = payload.Tag,
+            RequestReceipt = requestReceipt,
         });
+    }
+
+    // Caps automatic receipts so a flood of /msgr from others cannot push this client over the server's flood limit.
+    private bool MaySendReceipt()
+    {
+        lock (_lock)
+        {
+            var now = Stopwatch.GetTimestamp();
+            while (_receiptTimes.TryPeek(out var first) && Stopwatch.GetElapsedTime(first, now) >= TimeSpan.FromSeconds(1))
+            {
+                _receiptTimes.Dequeue();
+            }
+
+            if (_receiptTimes.Count >= MaxReceiptsPerSecond)
+            {
+                return false;
+            }
+
+            _receiptTimes.Enqueue(now);
+            return true;
+        }
+    }
+
+    private static string Preview(string text)
+    {
+        if (text.Length <= PreviewLength)
+        {
+            return text;
+        }
+
+        var cut = char.IsHighSurrogate(text[PreviewLength - 1]) ? PreviewLength - 1 : PreviewLength;
+        return text[..cut] + "…";
+    }
+
+    private void AwaitReceipt(string id, string text)
+    {
+        var preview = Preview(text);
+        lock (_lock)
+        {
+            while (_awaitedOrder.Count >= MaxAwaitedReceipts)
+            {
+                _awaitedReceipts.Remove(_awaitedOrder.Dequeue());
+            }
+
+            _awaitedOrder.Enqueue(id);
+            _awaitedReceipts[id] = preview;
+        }
     }
 
     // Joins the request already in flight for the target, or sends a new one; the timeout starts only after the request was really sent.
@@ -296,7 +374,7 @@ internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, 
 
     private abstract record Pending(string Target);
 
-    private sealed record PendingSend(string Target, string Text) : Pending(Target);
+    private sealed record PendingSend(string Target, string Text, bool RequestReceipt) : Pending(Target);
 
     private sealed record PendingFingerprint(string Target) : Pending(Target);
 

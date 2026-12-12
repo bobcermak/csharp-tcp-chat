@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
 using System.Text;
 using Client;
 using Common;
@@ -129,17 +127,6 @@ public sealed class PrivateMessageTests : IAsyncLifetime
         Assert.Null(relayed.Items);
     }
 
-    [Fact]
-    public async Task ReceiptIsNotSilentlyDropped()
-    {
-        using var bob = await _server.LoginAsync("bob");
-        using var alice = await _server.LoginAsync("alice");
-
-        await alice.SendAsync(Message.Create(MessageType.Receipt) with { Target = "bob", RefId = Message.NewId() });
-
-        Assert.Equal(MessageType.Error, (await alice.ReceiveUntilAsync(m => m.Type == MessageType.Error)).Type);
-    }
-
     private static string Value(string output, string label)
     {
         var line = output.Split('\n').First(l => l.StartsWith(label, StringComparison.Ordinal));
@@ -159,68 +146,4 @@ public sealed class PrivateMessageTests : IAsyncLifetime
     }
 
     private sealed record RunningClient(ScriptedInput Input, SafeWriter Output, Task<int> Run);
-
-    private sealed class RecordingProxy : IAsyncDisposable
-    {
-        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
-        private readonly int _target;
-        private readonly CancellationTokenSource _stop = new();
-        private readonly List<string> _lines = [];
-        private readonly Task _accept;
-
-        public RecordingProxy(int target)
-        {
-            _target = target;
-            _listener.Start();
-            _accept = AcceptAsync();
-        }
-
-        public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
-
-        public IReadOnlyList<string> Lines
-        {
-            get
-            {
-                lock (_lines)
-                {
-                    return [.. _lines];
-                }
-            }
-        }
-
-        private async Task AcceptAsync()
-        {
-            try
-            {
-                using var client = await _listener.AcceptTcpClientAsync(_stop.Token);
-                using var server = new TcpClient();
-                await server.ConnectAsync(IPAddress.Loopback, _target, _stop.Token);
-                await Task.WhenAny(PumpAsync(client.GetStream(), server.GetStream()), PumpAsync(server.GetStream(), client.GetStream()));
-            }
-            catch (Exception e) when (e is OperationCanceledException or IOException or SocketException)
-            {
-            }
-        }
-
-        private async Task PumpAsync(NetworkStream from, NetworkStream to)
-        {
-            var reader = new LineReader(from);
-            while (await reader.ReadLineAsync(_stop.Token) is { } line)
-            {
-                lock (_lines)
-                {
-                    _lines.Add(line);
-                }
-
-                await to.WriteAsync(Encoding.UTF8.GetBytes(line + "\n"), _stop.Token);
-            }
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            await _stop.CancelAsync();
-            _listener.Stop();
-            await _accept;
-        }
-    }
 }

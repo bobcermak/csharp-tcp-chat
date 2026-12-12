@@ -404,6 +404,61 @@ public sealed class PrivateMessengerTests : IDisposable
         return Task.CompletedTask;
     };
 
+    [Fact]
+    public async Task ReceiptIsSentOnceAfterShowingAndSenderShowsItOnce()
+    {
+        var message = await AliceEncryptsAsync("přečti", requestReceipt: true);
+        Assert.True(message.RequestReceipt);
+
+        await DeliverToBobAsync(message);
+        var receipt = Assert.Single(_bobSent, m => m.Type == MessageType.Receipt);
+        Assert.Equal(("alice", message.Id), (receipt.Target, receipt.RefId));
+        await DeliverToBobAsync(message);
+        Assert.DoesNotContain(_bobSent, m => m.Type == MessageType.Receipt);
+
+        _alice.HandleReceipt(receipt with { Sender = "bob" });
+        _alice.HandleReceipt(receipt with { Sender = "bob" });
+        _alice.HandleReceipt(receipt with { Sender = "bob", RefId = Message.NewId() });
+        Assert.Single(_aliceOut.ToString().Split('\n'), l => l.Contains("přečetl"));
+        Assert.Contains("bob si přečetl/a zprávu (přečti)", _aliceOut.ToString());
+    }
+
+    [Fact]
+    public async Task FlippedReceiptFlagFailsDecryptionAndSendsNoReceipt()
+    {
+        var message = await AliceEncryptsAsync("tajné");
+
+        await DeliverToBobAsync(message with { RequestReceipt = true });
+
+        Assert.DoesNotContain("tajné", _bobOut.ToString());
+        Assert.DoesNotContain(_bobSent, m => m.Type == MessageType.Receipt);
+    }
+
+    [Fact]
+    public async Task AutomaticReceiptsAreCappedAt10PerSecond()
+    {
+        var receipts = 0;
+        foreach (var i in Enumerable.Range(0, 15))
+        {
+            await DeliverToBobAsync(await AliceEncryptsAsync($"zpráva {i}", requestReceipt: true));
+            receipts += _bobSent.Count(m => m.Type == MessageType.Receipt);
+        }
+
+        Assert.Contains("zpráva 14", _bobOut.ToString());
+        Assert.Equal(10, receipts);
+    }
+
+    [Fact]
+    public async Task ReceiptPreviewDoesNotSplitEmoji()
+    {
+        var text = new string('a', 29) + "😀 konec";
+        var message = await AliceEncryptsAsync(text, requestReceipt: true);
+
+        _alice.HandleReceipt(Message.Create(MessageType.Receipt) with { Sender = "bob", Target = "alice", RefId = message.Id });
+
+        Assert.Contains($"({new string('a', 29)}…)", _aliceOut.ToString());
+    }
+
     private static Message KeyReply(Message request, string name, ECDiffieHellman key) =>
         Message.Create(MessageType.Key) with
         {
@@ -412,10 +467,10 @@ public sealed class PrivateMessengerTests : IDisposable
             RefId = request.Id,
         };
 
-    private async Task<Message> AliceEncryptsAsync(string text)
+    private async Task<Message> AliceEncryptsAsync(string text, bool requestReceipt = false)
     {
         _aliceSent.Clear();
-        await _alice.SendAsync("bob", text);
+        await _alice.SendAsync("bob", text, requestReceipt);
         await _alice.HandleKeyAsync(KeyReply(_aliceSent[0], "bob", _bobKey));
         return _aliceSent[1];
     }

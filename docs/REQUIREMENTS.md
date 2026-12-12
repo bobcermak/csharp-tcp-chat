@@ -97,7 +97,7 @@ Co projekt musí umět.
 - Název: Potvrzení o přečtení
 - Popis: `/msgr jméno text` pošle soukromou zprávu s žádostí o potvrzení. Klient příjemce po zobrazení automaticky pošle potvrzení a odesílatel uvidí „B si přečetl/a zprávu“.
 - Původ: zadání
-- Stav: schváleno
+- Stav: platí
 - Schváleno: 2026-12-10, Bohuslav Čermák.
 - AC:
   - AC-005.1: Podmínky: A pošle `/msgr B text`. Výsledek: B zprávu vidí a A dostane potvrzení s odkazem na tu zprávu. Ověření: integrační test.

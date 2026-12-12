@@ -38,7 +38,7 @@ Co který spec pokrývá a kde je jeho kód.
 | [Rate limiting](specs/rate-limit.md) | Limit zpráv na uživatele, varování a ztlumení. | `Server/RateLimiter.cs` |
 | [Klient](specs/client.md) | Argumenty, čtení vstupu, parsování příkazů, `/help`, bezpečné zobrazení zpráv. | `Client/Program.cs`, `Client/ClientOptions.cs`, `Client/ChatClient.cs`, `Client/CommandParser.cs`, `Client/ConsoleView.cs` |
 | [TLS](specs/tls.md) | Certifikát serveru, `server.pin`, TLS handshake, pinning otisku. | `Server/Tls.cs`, `Client/Tls.cs` |
-| [Soukromé zprávy a E2EE](specs/private-e2ee.md) | `/msg`, `/msgr`, výměna klíčů ECDH, AES-GCM, potvrzení o přečtení, `/fingerprint`, přeposílání na serveru. | `Client/E2ee/`, `Server/PrivateRelay.cs` |
+| [Soukromé zprávy a E2EE](specs/private-e2ee.md) | `/msg`, `/msgr`, výměna klíčů ECDH, AES-GCM, potvrzení o přečtení, `/fingerprint`, přeposílání na serveru. | `Client/E2ee/`, `Server/PrivateRelay.cs`, `Server/PendingReceipts.cs` |
 | [Přenos souborů](specs/file-transfer.md) | `/send`, chunky 64 kB, SHA-256, bezpečné uložení do `downloads/`, přeposílání na serveru. | `Client/Files/`, `Server/FileRelay.cs` |
 
 ## Otevřené otázky

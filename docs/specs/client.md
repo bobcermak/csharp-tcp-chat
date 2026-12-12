@@ -2,7 +2,7 @@
 
 Konzolový klient: argumenty, připojení, čtení vstupu, parsování příkazů a bezpečné zobrazení zpráv. Nepatří sem šifrování (private-e2ee), soubory (file-transfer) a TLS (tls), klient je jen volá.
 
-Stav: schváleno. Vazby: T-007, T-009, T-010.
+Stav: schváleno. Vazby: T-009, T-010.
 Kód: `Client/Program.cs`, `Client/ClientOptions.cs`, `Client/ChatClient.cs`, `Client/CommandParser.cs`, `Client/ConsoleView.cs`. Požadavky: FR-001 až FR-005, FR-009, FR-012.
 
 ## Jak funguje
@@ -18,7 +18,7 @@ Kód: `Client/Program.cs`, `Client/ClientOptions.cs`, `Client/ChatClient.cs`, `C
    - `/send jméno cesta` (spec file-transfer), `/fingerprint jméno` (spec private-e2ee),
    - `/help`: vypíše všechny příkazy, `/quit`: ukončí klienta.
    - Neznámý příkaz, chybějící nebo nadbytečné argumenty, neplatné jméno či místnost a text delší než 2000 znaků: červená chyba s nápovědou, nic se neposílá. Název příkazu nerozlišuje velikost písmen, `/join room` doplní `#` a místnost převede na malá písmena.
-   - `/msg jméno` a `/fingerprint` předá `PrivateMessenger` (spec private-e2ee). Dokud nejsou hotové T-007 a T-010, `/msgr` a `/send` jen vypíšou, že funkce zatím není k dispozici (návrh T-007, T-010).
+   - `/msg jméno`, `/msgr` a `/fingerprint` předá `PrivateMessenger` (spec private-e2ee). Dokud není hotový T-010, `/send` jen vypíše, že funkce zatím není k dispozici (návrh T-010).
 5. Zobrazení (`ConsoleView`): chat jako „A: text“, `system` žlutě, `error` červeně, soukromé zprávy purpurově jako „A (soukromě): text“, historie šedě, zprávy z místnosti s prefixem `[#room]`. Seznamy jako „Připojení uživatelé: …“ a „Místnosti: …“ (prázdný „Žádné místnosti.“), `nickChanged` jako „A je nyní Alice.“, `context` jako „Jsi v místnosti #x.“ nebo „Jsi ve veřejném chatu.“. Z každého textu od serveru (obsah, jména, názvy souborů) se před výpisem odstraní znaky kategorií Control, Format a oddělovače řádků a odstavců, po celých znacích Unicode včetně znaků mimo BMP (C0 a C1 včetně ESC, CR a LF, bidi, zero-width, tagy). Jiný uživatel tak nemůže podvrhnout systémovou zprávu ani měnit barvy.
 6. Zápis na konzoli je pod zámkem, aby se výpisy z obou tasků nepromíchaly. Výstup je v UTF-8, přesměrovaný vstup (roura, soubor) se čte jako UTF-8. `ConsoleView` umí psát i do `TextWriter` bez barev, kvůli testům.
 

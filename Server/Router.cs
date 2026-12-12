@@ -14,6 +14,8 @@ internal sealed class Router(RoomRouter rooms, PrivateRelay privates, FileRelay 
         _ => Reject(session, message),
     };
 
+    public void Disconnected(Session session) => privates.Disconnected(session);
+
     private static Task Reject(Session session, Message message)
     {
         var text = message.Type == MessageType.Hello ? "Už jsi přihlášen/a." : $"Zprávu typu {message.Type} klient posílat nemůže.";
