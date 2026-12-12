@@ -4,11 +4,6 @@ namespace Server;
 
 internal sealed class Router(RoomRouter rooms, PrivateRelay privates, FileRelay files)
 {
-    public Router()
-        : this(new RoomRouter(), new PrivateRelay(), new FileRelay())
-    {
-    }
-
     public Task RouteAsync(Session session, Message message) => message.Type switch
     {
         MessageType.List => session.HandleListAsync(message),
@@ -21,7 +16,7 @@ internal sealed class Router(RoomRouter rooms, PrivateRelay privates, FileRelay 
 
     private static Task Reject(Session session, Message message)
     {
-        var text = message.Type == MessageType.Hello ? "Already logged in." : $"Clients cannot send {message.Type} messages.";
+        var text = message.Type == MessageType.Hello ? "Už jsi přihlášen/a." : $"Zprávu typu {message.Type} klient posílat nemůže.";
         session.Send(Message.ErrorText(text, message.Id));
         return Task.CompletedTask;
     }

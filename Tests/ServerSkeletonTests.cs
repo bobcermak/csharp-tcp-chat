@@ -1,5 +1,3 @@
-using System.Net.Sockets;
-using System.Text;
 using Common;
 using Server;
 
@@ -42,28 +40,20 @@ public class ServerOptionsTests
 
 public sealed class ServerSkeletonTests : IAsyncLifetime
 {
-    private readonly CancellationTokenSource _stop = new();
-    private ChatServer _server = null!;
-    private Task _acceptLoop = Task.CompletedTask;
+    private TestServer _server = null!;
 
     public Task InitializeAsync()
     {
-        _server = new ChatServer(new ServerOptions(0, Limits.MinMaxLineBytes));
-        _server.Start();
-        _acceptLoop = _server.AcceptClientsAsync(_stop.Token);
+        _server = new TestServer();
         return Task.CompletedTask;
     }
 
-    public async Task DisposeAsync()
-    {
-        await _stop.CancelAsync();
-        await _acceptLoop;
-    }
+    public async Task DisposeAsync() => await _server.DisposeAsync();
 
     [Fact]
     public async Task InvalidJsonBeforeLoginGetsErrorAndDisconnect()
     {
-        using var client = await Connect();
+        using var client = await _server.ConnectAsync();
 
         await client.SendAsync("this is not json");
 
@@ -75,7 +65,7 @@ public sealed class ServerSkeletonTests : IAsyncLifetime
     [Fact]
     public async Task OtherMessageBeforeHelloGetsErrorWithRefId()
     {
-        using var client = await Connect();
+        using var client = await _server.ConnectAsync();
         var chat = Message.Create(MessageType.Chat) with { Content = "hi" };
 
         await client.SendAsync(chat.ToJson());
@@ -89,8 +79,8 @@ public sealed class ServerSkeletonTests : IAsyncLifetime
     [Fact]
     public async Task TooLongLineDisconnectsOnlyThatClient()
     {
-        using var bystander = await Connect();
-        using var flooder = await Connect();
+        using var bystander = await _server.ConnectAsync();
+        using var flooder = await _server.ConnectAsync();
 
         await flooder.SendAsync(new string('x', Limits.MinMaxLineBytes + 1));
 
@@ -107,56 +97,13 @@ public sealed class ServerSkeletonTests : IAsyncLifetime
     {
         for (var i = 0; i < 3; i++)
         {
-            using var broken = await Connect();
+            using var broken = await _server.ConnectAsync();
             await broken.SendAsync("{\"type\":\"teleport\"");
         }
 
-        using var client = await Connect();
+        using var client = await _server.ConnectAsync();
         await client.SendAsync("[]");
 
         Assert.Equal(MessageType.Error, (await client.ReceiveAsync())!.Type);
-    }
-
-    private async Task<TestClient> Connect()
-    {
-        var tcp = new TcpClient();
-        await tcp.ConnectAsync("127.0.0.1", _server.Port);
-        return new TestClient(tcp);
-    }
-
-    private sealed class TestClient(TcpClient tcp) : IDisposable
-    {
-        private readonly NetworkStream _stream = tcp.GetStream();
-        private readonly LineReader _reader = new(tcp.GetStream());
-
-        public async Task SendAsync(string line)
-        {
-            await _stream.WriteAsync(Encoding.UTF8.GetBytes(line + "\n"));
-        }
-
-        public async Task<Message?> ReceiveAsync()
-        {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            string? line;
-            try
-            {
-                line = await _reader.ReadLineAsync(timeout.Token);
-            }
-            catch (IOException)
-            {
-                return null;
-            }
-
-            if (line is null)
-            {
-                return null;
-            }
-
-            var parsed = MessageValidator.Parse(line);
-            Assert.True(parsed.IsValid, parsed.Error);
-            return parsed.Message;
-        }
-
-        public void Dispose() => tcp.Dispose();
     }
 }

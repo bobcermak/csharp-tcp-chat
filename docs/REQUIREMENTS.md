@@ -52,7 +52,7 @@ Co projekt musí umět.
 - Název: Připojení a veřejný chat
 - Popis: Klient se připojí k serveru, zadá jméno a jeho zprávy bez příkazu dostanou všichni v jeho aktuálním kontextu (veřejný chat nebo místnost). Ostatní vidí oznámení o připojení a odpojení.
 - Původ: zadání (základ CSharpTcpChat)
-- Stav: schváleno
+- Stav: platí
 - Schváleno: 2026-12-10, Bohuslav Čermák.
 - AC:
   - AC-001.1: Podmínky: připojení A a B. Výsledek: zpráva od A se zobrazí u B jako „A: text“, odpojení A ohlásí B systémovou zprávou. Ověření: integrační test se serverem na localhostu.
@@ -75,7 +75,7 @@ Co projekt musí umět.
 - Název: Seznam uživatelů
 - Popis: `/list` vrátí jména všech připojených uživatelů.
 - Původ: zadání
-- Stav: schváleno
+- Stav: platí
 - Schváleno: 2026-12-10, Bohuslav Čermák.
 - AC:
   - AC-003.1: Podmínky: připojení A, B, C, A pošle `/list`. Výsledek: A dostane seznam A, B, C. Ověření: integrační test.
@@ -191,5 +191,5 @@ Co projekt musí umět.
 - Název: Odolnost serveru vůči špatnému vstupu
 - Popis: Neplatný JSON, neznámý `Type` nebo řádek delší než 256 kB (konfigurovatelné, výchozí 256 kB) nikdy neshodí server. Špatný řádek se zahodí s chybou pro odesílatele, příliš dlouhý řádek odpojí jen jeho klienta. Měření: integrační test s výchozí hodnotou pošle všechny tři případy a ověří, že další klient dál chatuje.
 - Původ: CLAUDE.md (Rizika)
-- Stav: schváleno
+- Stav: platí
 - Schváleno: 2026-12-10, Bohuslav Čermák.

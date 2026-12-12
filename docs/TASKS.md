@@ -100,8 +100,8 @@
 - Hotovo když: Kritéria z `Vazby` jsou ověřená integračními testy se serverem na localhostu.
 - Ověření:
   - Plán: `dotnet test` s integračními testy pro každé kritérium.
-  - Výsledek: (vyplnit po provedení)
-- Stav: nezahajeno
+  - Výsledek: 2026-12-12, Windows 10, .NET SDK 9.0.301, necommitnutý stav nad 810a8a7. Integrační testy se serverem na localhostu (`Tests/LoginAndPublicChatTests.cs`): AC-001.1 `Ac001_1_ChatReachesOthersAndDisconnectIsAnnounced`, AC-001.2 `Ac001_2_EmptyOrTakenNameGetsErrorAndDisconnectOthersSeeNothing` (prázdné, stejné a jinak velké jméno), AC-001.3 `Ac001_3_SlowClientIsDisconnectedOthersContinue` (zmenšená fronta 20 zpráv a buffery soketů, jinak výchozí chování), AC-003.1 `Ac003_1_ListReturnsAllConnectedUsers`, NFR-001 `Nfr001_BadInputNeverBreaksOtherClients` (neplatný JSON, neznámý `type`, řádek přes limit, další klient dál chatuje). Navíc: neplatný a cizí klíč (P-384, explicitní parametry), druhé `hello` po zamítnutí, timeout `hello`, strop 50 řádků/s, přepsání `sender`. `dotnet build`: 0 chyb, 0 upozornění. `dotnet test`: 153 úspěšných, 0 neúspěšných, 0 přeskočených, třikrát po sobě po opravách z review. `dotnet format --verify-no-changes`: bez změn. Ručně: server na portu 6470 a dva klienti `Client.dll`, Bob viděl „alice se připojil/a.“, „alice: ahoj vsichni“ a „alice se odpojil/a.“, Alice dostala `/list` „alice, bob“. Odchylky: historie při vstupu, `/join`, `/leave`, `/rooms` a `/nick` zůstávají na T-005 a T-006 a odpovídají `error` „zatím není k dispozici“.
+- Stav: dokonceno
 - Poznámky: Dělá Bohuslav Čermák.
 
 ### T-003

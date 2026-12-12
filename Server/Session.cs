@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Channels;
 using Common;
@@ -15,54 +16,54 @@ internal enum SessionState
 
 internal sealed class Session
 {
-    public const int QueueCapacity = 1000;
-    public const long QueueMaxBytes = 4 * 1024 * 1024;
-    public static readonly TimeSpan HelloTimeout = TimeSpan.FromSeconds(10);
-    public static readonly TimeSpan WriterDrainTimeout = TimeSpan.FromSeconds(2);
-    public static readonly TimeSpan LingerTimeout = TimeSpan.FromSeconds(1);
-
+    private const string P256Oid = "1.2.840.10045.3.1.7";
+    private static readonly string[] P256Names = ["nistP256", "ECDH_P256", "ECDSA_P256", "secp256r1"];
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
     private readonly Stream _stream;
-    private readonly int _maxLineBytes;
-    private readonly Router _router;
+    private readonly ServerContext _server;
     private readonly Socket? _socket;
-    private readonly Channel<byte[]> _outgoing = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(QueueCapacity)
-    {
-        SingleReader = true,
-        FullMode = BoundedChannelFullMode.Wait,
-    });
+    private readonly Channel<byte[]> _outgoing;
     private readonly CancellationTokenSource _close = new();
     private readonly CancellationTokenSource _writerAbort = new();
+    private readonly Queue<long> _recentLines = new();
     private long _queuedBytes;
+    private int _closeRequested;
     private int _state = (int)SessionState.AwaitingHello;
 
-    public Session(Stream stream, int maxLineBytes, Router router, Socket? socket = null)
+    public Session(Stream stream, ServerContext server, Socket? socket = null)
     {
         _stream = stream;
-        _maxLineBytes = maxLineBytes;
-        _router = router;
+        _server = server;
         _socket = socket;
+        _outgoing = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(server.Limits.QueueCapacity)
+        {
+            SingleReader = true,
+            FullMode = BoundedChannelFullMode.Wait,
+        });
     }
 
     public string? Name { get; set; }
 
-    public string? PublicKey { get; set; }
+    public string? PublicKey { get; private set; }
+
+    public Room? Room { get; set; }
 
     public SessionState State => (SessionState)Volatile.Read(ref _state);
 
-    public CancellationToken Closing => _close.Token;
-
     // Queues a message for this client without blocking; a full queue means a slow client, so the session is asked to close.
-    public bool Send(Message message)
+    public bool Send(Message message) => Send(Encode(message));
+
+    public static byte[] Encode(Message message) => Utf8.GetBytes(message.ToJson() + "\n");
+
+    public bool Send(byte[] bytes)
     {
-        if (_close.IsCancellationRequested)
+        if (Volatile.Read(ref _closeRequested) != 0)
         {
             return false;
         }
 
-        var bytes = Utf8.GetBytes(message.ToJson() + "\n");
-        if (Interlocked.Add(ref _queuedBytes, bytes.Length) > QueueMaxBytes || !_outgoing.Writer.TryWrite(bytes))
+        if (Interlocked.Add(ref _queuedBytes, bytes.Length) > _server.Limits.QueueMaxBytes || !_outgoing.Writer.TryWrite(bytes))
         {
             Interlocked.Add(ref _queuedBytes, -bytes.Length);
             RequestClose();
@@ -79,30 +80,24 @@ internal sealed class Session
         RequestClose();
     }
 
-    public void RequestClose() => _close.Cancel();
-
-    public void MarkLoggedIn(string name, string publicKey)
+    // Only asks for the close: the token is cancelled on the thread pool so callers holding a lock never run cleanup inline.
+    public void RequestClose()
     {
-        Name = name;
-        PublicKey = publicKey;
-        Interlocked.CompareExchange(ref _state, (int)SessionState.LoggedIn, (int)SessionState.AwaitingHello);
-    }
-
-    public Task HandleHelloAsync(Message hello)
-    {
-        SendAndClose(Message.ErrorText("Login is not available yet.", hello.Id));
-        return Task.CompletedTask;
+        if (Interlocked.Exchange(ref _closeRequested, 1) == 0)
+        {
+            ThreadPool.QueueUserWorkItem(static close => ((CancellationTokenSource)close!).Cancel(), _close);
+        }
     }
 
     public Task HandleListAsync(Message request)
     {
-        Send(Message.ErrorText("/list is not available yet.", request.Id));
+        Send(Message.Create(MessageType.List) with { Items = _server.Users.Names() });
         return Task.CompletedTask;
     }
 
     public Task HandleNickAsync(Message request)
     {
-        Send(Message.ErrorText("/nick is not available yet.", request.Id));
+        Send(Message.ErrorText("/nick zatím není k dispozici.", request.Id));
         return Task.CompletedTask;
     }
 
@@ -117,7 +112,7 @@ internal sealed class Session
         }
         catch (LineTooLongException)
         {
-            SendAndClose(Message.ErrorText($"Line is longer than {_maxLineBytes} bytes."));
+            SendAndClose(Message.ErrorText($"Řádek je delší než {_server.MaxLineBytes} B."));
         }
         catch (OperationCanceledException)
         {
@@ -136,8 +131,8 @@ internal sealed class Session
 
     private async Task ReadLoopAsync(CancellationToken cancellationToken)
     {
-        var reader = new LineReader(_stream, _maxLineBytes);
-        while (!cancellationToken.IsCancellationRequested)
+        var reader = new LineReader(_stream, _server.MaxLineBytes);
+        while (!cancellationToken.IsCancellationRequested && Volatile.Read(ref _closeRequested) == 0)
         {
             var line = State == SessionState.AwaitingHello
                 ? await ReadHelloLineAsync(reader, cancellationToken)
@@ -147,16 +142,26 @@ internal sealed class Session
                 return;
             }
 
+            if (IsFlooding())
+            {
+                SendAndClose(Message.ErrorText($"Příliš mnoho zpráv (víc než {_server.Limits.FloodLimit} za sekundu), spojení je ukončeno."));
+                return;
+            }
+
             var parsed = MessageValidator.Parse(line);
             if (State == SessionState.AwaitingHello)
             {
                 if (parsed.Message is not { Type: MessageType.Hello } hello)
                 {
-                    SendAndClose(Message.ErrorText(parsed.Error ?? "Log in with hello first.", parsed.RefId ?? parsed.Message?.Id));
+                    SendAndClose(Message.ErrorText(parsed.Error ?? "Nejdřív se přihlas zprávou hello.", parsed.RefId ?? parsed.Message?.Id));
                     return;
                 }
 
-                await HandleHelloAsync(hello);
+                if (!Login(hello))
+                {
+                    return;
+                }
+
                 continue;
             }
 
@@ -166,21 +171,73 @@ internal sealed class Session
                 continue;
             }
 
-            await _router.RouteAsync(this, parsed.Message with { Sender = Name });
+            await _server.Router.RouteAsync(this, parsed.Message with { Sender = Name });
         }
+    }
+
+    private bool Login(Message hello)
+    {
+        var name = hello.Content!;
+        if (!IsP256PublicKey(hello.PublicKey!))
+        {
+            SendAndClose(Message.ErrorText("Neplatný veřejný klíč, očekává se ECDH P-256.", hello.Id));
+            return false;
+        }
+
+        if (!_server.Users.TryAdd(name, this))
+        {
+            SendAndClose(Message.ErrorText($"Jméno {name} je obsazené.", hello.Id));
+            return false;
+        }
+
+        PublicKey = hello.PublicKey;
+        Interlocked.CompareExchange(ref _state, (int)SessionState.LoggedIn, (int)SessionState.AwaitingHello);
+        Send(Message.Create(MessageType.Welcome) with { Content = name });
+        _server.Rooms.EnterPublic(this);
+        return true;
+    }
+
+    private static bool IsP256PublicKey(string base64)
+    {
+        try
+        {
+            var bytes = Convert.FromBase64String(base64);
+            using var key = ECDiffieHellman.Create();
+            key.ImportSubjectPublicKeyInfo(bytes, out var read);
+            var curve = key.ExportParameters(includePrivateParameters: false).Curve;
+            return read == bytes.Length
+                && curve.IsNamed
+                && (curve.Oid?.Value == P256Oid || P256Names.Contains(curve.Oid?.FriendlyName));
+        }
+        catch (Exception e) when (e is CryptographicException or FormatException)
+        {
+            return false;
+        }
+    }
+
+    private bool IsFlooding()
+    {
+        var now = _server.Time.GetTimestamp();
+        while (_recentLines.Count > 0 && _server.Time.GetElapsedTime(_recentLines.Peek(), now) >= _server.Limits.FloodWindow)
+        {
+            _recentLines.Dequeue();
+        }
+
+        _recentLines.Enqueue(now);
+        return _recentLines.Count > _server.Limits.FloodLimit;
     }
 
     private async Task<string?> ReadHelloLineAsync(LineReader reader, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(HelloTimeout);
+        timeout.CancelAfter(_server.Limits.HelloTimeout);
         try
         {
             return await reader.ReadLineAsync(timeout.Token);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            SendAndClose(Message.ErrorText("Login timed out."));
+            SendAndClose(Message.ErrorText("Přihlášení vypršelo."));
             return null;
         }
     }
@@ -212,12 +269,15 @@ internal sealed class Session
         }
     }
 
+    // Cleans up exactly once from the session's own task: unregisters, announces the departure, drains the writer and closes the connection.
     private async Task CloseAsync(Task writer)
     {
         Volatile.Write(ref _state, (int)SessionState.Closing);
         RequestClose();
+        _server.Users.Remove(this);
+        _server.Rooms.Exit(this, disconnected: true);
         _outgoing.Writer.TryComplete();
-        if (await Task.WhenAny(writer, Task.Delay(WriterDrainTimeout)) != writer)
+        if (await Task.WhenAny(writer, Task.Delay(_server.Limits.WriterDrainTimeout)) != writer)
         {
             await _writerAbort.CancelAsync();
         }
@@ -239,7 +299,7 @@ internal sealed class Session
         try
         {
             _socket.Shutdown(SocketShutdown.Send);
-            using var timeout = new CancellationTokenSource(LingerTimeout);
+            using var timeout = new CancellationTokenSource(_server.Limits.LingerTimeout);
             var buffer = new byte[16 * 1024];
             while (await _socket.ReceiveAsync(buffer, SocketFlags.None, timeout.Token) > 0)
             {

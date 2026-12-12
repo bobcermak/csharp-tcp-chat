@@ -3,11 +3,21 @@ using System.Net.Sockets;
 
 namespace Server;
 
-internal sealed class ChatServer(ServerOptions options)
-{
-    private readonly TcpListener _listener = new(IPAddress.Any, options.Port);
+internal sealed record ServerContext(UserRegistry Users, RoomManager Rooms, Router Router, SessionLimits Limits, int MaxLineBytes, TimeProvider Time);
 
-    public Router Router { get; } = new();
+internal sealed class ChatServer
+{
+    private readonly TcpListener _listener;
+    private readonly ServerContext _context;
+
+    public ChatServer(ServerOptions options, SessionLimits? limits = null, TimeProvider? time = null)
+    {
+        _listener = new TcpListener(IPAddress.Any, options.Port);
+        var users = new UserRegistry();
+        var rooms = new RoomManager();
+        var router = new Router(new RoomRouter(rooms), new PrivateRelay(), new FileRelay());
+        _context = new ServerContext(users, rooms, router, limits ?? SessionLimits.Default, options.MaxLineBytes, time ?? TimeProvider.System);
+    }
 
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
 
@@ -58,7 +68,12 @@ internal sealed class ChatServer(ServerOptions options)
         try
         {
             client.NoDelay = true;
-            var session = new Session(client.GetStream(), options.MaxLineBytes, Router, client.Client);
+            if (_context.Limits.SendBufferSize is { } sendBuffer)
+            {
+                client.SendBufferSize = sendBuffer;
+            }
+
+            var session = new Session(client.GetStream(), _context, client.Client);
             await session.RunAsync(cancellationToken);
         }
         catch (Exception e)
