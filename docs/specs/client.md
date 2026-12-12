@@ -2,7 +2,7 @@
 
 Konzolový klient: argumenty, připojení, čtení vstupu, parsování příkazů a bezpečné zobrazení zpráv. Nepatří sem šifrování (private-e2ee), soubory (file-transfer) a TLS (tls), klient je jen volá.
 
-Stav: schváleno. Vazby: (doplní úkoly).
+Stav: schváleno. Vazby: T-003.
 Kód: `Client/Program.cs`, `Client/ChatClient.cs`, `Client/CommandParser.cs`, `Client/ConsoleView.cs`. Požadavky: FR-001 až FR-005, FR-009, FR-012.
 
 ## Jak funguje

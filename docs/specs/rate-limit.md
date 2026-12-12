@@ -2,7 +2,7 @@
 
 Omezení počtu zpráv od jednoho uživatele, varování a ztlumení. Nepatří sem limit délky řádku (protocol), hrubý strop proti zahlcení (server-sessions) ani limit velikosti souboru (file-transfer).
 
-Stav: schváleno. Vazby: (doplní úkoly).
+Stav: schváleno. Vazby: T-008.
 Kód: `Server/RateLimiter.cs`. Požadavky: FR-007.
 
 ## Jak funguje

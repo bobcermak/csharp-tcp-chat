@@ -2,7 +2,7 @@
 
 Soukromé zprávy mezi dvěma uživateli: výměna klíčů, šifrování, potvrzení o přečtení a ověření otisku. Nepatří sem TLS (tls), zprávy do místností (rooms-history) ani soubory (ty E2EE nejsou, viz DECISIONS).
 
-Stav: schváleno. Vazby: (doplní úkoly).
+Stav: schváleno. Vazby: T-004, T-007.
 Kód: `Client/E2ee/KeyStore.cs`, `Client/E2ee/E2eeCrypto.cs`, `Client/E2ee/PrivateMessenger.cs`, `Server/PrivateRelay.cs`. Požadavky: FR-002, FR-005, FR-010.
 
 ## Jak funguje

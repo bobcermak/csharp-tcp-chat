@@ -2,7 +2,7 @@
 
 Jak server doručuje zprávy do veřejného chatu a místností, jak fungují místnosti, historie a oznámení o příchodu a odchodu. Nepatří sem soukromé zprávy (private-e2ee) a soubory (file-transfer).
 
-Stav: schváleno. Vazby: (doplní úkoly).
+Stav: schváleno. Vazby: T-002, T-006.
 Kód: `Server/RoomRouter.cs`, `Server/RoomManager.cs`, `Server/Room.cs`, `Server/History.cs`. Požadavky: FR-001, FR-006, FR-009.
 
 ## Jak funguje

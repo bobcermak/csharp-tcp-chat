@@ -84,8 +84,8 @@
 - Hotovo když: `dotnet build` projde, unit testy `LineReader` (limit řádku) a `MessageValidator` (povinná pole každého typu) projdou.
 - Ověření:
   - Plán: `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes`.
-  - Výsledek: (vyplnit po provedení)
-- Stav: nezahajeno
+  - Výsledek: 2026-12-12, Windows 10, .NET SDK 9.0.301, necommitnutý stav nad 96afa31. `dotnet build`: 0 chyb, 0 upozornění. `dotnet test`: 135 úspěšných, 0 neúspěšných, 0 přeskočených, pětkrát po sobě. Pokrytí: `LineReaderTests` (limit řádku včetně přesně na limitu, CRLF na limitu, řádek bez `\n` přes limit, rozdělení přes bloky a UTF-8), `MessageValidatorTests` (platný vzor pro každý typ, chybějící a špatná povinná pole, jména, místnosti, parsování a `refId`), `ServerOptionsTests` a `ServerSkeletonTests` (neplatný vstup před `hello` dostane `error` a odpojení, příliš dlouhý řádek odpojí jen svého klienta, server dál přijímá). `dotnet format --verify-no-changes`: bez změn. Ručně: `Server.dll 6464` vypíše „Server listening on port 6464.“, `--max-line 1000` a `abc` skončí hláškou a kódem 1. Odchylky: přihlášení, `/list`, `/nick` a třídy `RoomRouter`, `PrivateRelay`, `FileRelay` jsou kostry, které odpoví `error` „not available yet“. Logiku doplní T-002, T-004, T-005, T-006 a T-010. Klient je převzatý základ upravený na nový protokol (`hello` s klíčem ECDH, chat, `/list`, `/quit`, čištění řídicích znaků), zbytek je v T-003.
+- Stav: dokonceno
 - Poznámky: Dělá Bohuslav Čermák.
 
 ### T-002

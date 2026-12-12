@@ -2,7 +2,7 @@
 
 Šifrovaný transport mezi klientem a serverem: certifikát serveru, handshake a pinning otisku. Nepatří sem šifrování obsahu soukromých zpráv (private-e2ee).
 
-Stav: schváleno. Vazby: (doplní úkoly).
+Stav: schváleno. Vazby: T-009.
 Kód: `Server/Tls.cs`, `Client/Tls.cs`. Požadavky: FR-008.
 
 ## Jak funguje

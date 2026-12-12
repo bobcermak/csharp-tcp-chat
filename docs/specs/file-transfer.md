@@ -2,7 +2,7 @@
 
 Posílání malých souborů jednomu uživateli po chuncích s kontrolou SHA-256. Nepatří sem šifrování (soubory nejsou E2EE, jen TLS, viz DECISIONS) ani zprávy do místností.
 
-Stav: schváleno. Vazby: (doplní úkoly).
+Stav: schváleno. Vazby: T-010.
 Kód: `Client/Files/FileSender.cs`, `Client/Files/FileReceiver.cs`, `Client/Files/SafeFileName.cs`, `Server/FileRelay.cs`. Požadavky: FR-011.
 
 ## Jak funguje
