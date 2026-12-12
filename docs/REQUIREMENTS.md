@@ -119,7 +119,7 @@ Co projekt musí umět.
 - Název: Rate limiting
 - Popis: Uživatel smí poslat nejvýš 5 zpráv za sekundu (všechny druhy kromě potvrzení o přečtení a chunků souboru, ty mají vlastní limit velikosti). První překročení: zpráva zahozena a varování. Další překročení do 30 s: ztlumení na 10 s, během něj server zprávy odmítá s informací o zbývající době. Limity konfigurovatelné, výchozí 5/s, 30 s a 10 s.
 - Původ: zadání
-- Stav: schváleno
+- Stav: platí
 - Schváleno: 2026-12-10, Bohuslav Čermák.
 - AC:
   - AC-007.1: Podmínky: 6 zpráv během 1 s. Výsledek: 5 doručeno, 6. zahozena, odesílatel dostane varování. Ověření: unit test s řízeným časem a výchozími hodnotami.

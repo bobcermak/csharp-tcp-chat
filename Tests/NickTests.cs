@@ -13,7 +13,7 @@ public class UserRegistryRenameTests
         var users = new UserRegistry();
         var rooms = new RoomManager();
         var router = new Router(new RoomRouter(rooms), new PrivateRelay(users), new FileRelay());
-        return new ServerContext(users, rooms, router, SessionLimits.Default, Limits.DefaultMaxLineBytes, TimeProvider.System);
+        return new ServerContext(users, rooms, router, SessionLimits.Default, Limits.DefaultMaxLineBytes, TimeProvider.System, RateLimitSettings.Default);
     }
 
     [Fact]

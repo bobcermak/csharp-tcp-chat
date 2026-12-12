@@ -3,7 +3,7 @@ using System.Net.Sockets;
 
 namespace Server;
 
-internal sealed record ServerContext(UserRegistry Users, RoomManager Rooms, Router Router, SessionLimits Limits, int MaxLineBytes, TimeProvider Time);
+internal sealed record ServerContext(UserRegistry Users, RoomManager Rooms, Router Router, SessionLimits Limits, int MaxLineBytes, TimeProvider Time, RateLimitSettings Rate);
 
 internal sealed class ChatServer
 {
@@ -16,7 +16,7 @@ internal sealed class ChatServer
         var users = new UserRegistry();
         var rooms = new RoomManager(options.HistorySize);
         var router = new Router(new RoomRouter(rooms), new PrivateRelay(users, time), new FileRelay());
-        _context = new ServerContext(users, rooms, router, limits ?? SessionLimits.Default, options.MaxLineBytes, time ?? TimeProvider.System);
+        _context = new ServerContext(users, rooms, router, limits ?? SessionLimits.Default, options.MaxLineBytes, time ?? TimeProvider.System, options.Rate);
     }
 
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;

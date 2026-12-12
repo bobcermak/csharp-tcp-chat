@@ -27,6 +27,7 @@ internal sealed class Session
     private readonly CancellationTokenSource _close = new();
     private readonly CancellationTokenSource _writerAbort = new();
     private readonly Queue<long> _recentLines = new();
+    private readonly RateLimiter _rateLimiter;
     private long _queuedBytes;
     private int _closeRequested;
     private int _state = (int)SessionState.AwaitingHello;
@@ -36,6 +37,7 @@ internal sealed class Session
         _stream = stream;
         _server = server;
         _socket = socket;
+        _rateLimiter = new RateLimiter(server.Rate, server.Time);
         _outgoing = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(server.Limits.QueueCapacity)
         {
             SingleReader = true,
@@ -188,6 +190,16 @@ internal sealed class Session
                 continue;
             }
 
+            if (IsRateLimited(parsed.Message.Type) && !_rateLimiter.TryPass(out var reply))
+            {
+                if (reply is not null)
+                {
+                    Send(reply with { RefId = parsed.Message.Id });
+                }
+
+                continue;
+            }
+
             await _server.Router.RouteAsync(this, parsed.Message with { Sender = Name });
         }
     }
@@ -230,6 +242,9 @@ internal sealed class Session
             return false;
         }
     }
+
+    private static bool IsRateLimited(MessageType type) => type is MessageType.Chat or MessageType.Private or MessageType.Nick
+        or MessageType.Join or MessageType.Leave or MessageType.List or MessageType.Rooms or MessageType.FileStart;
 
     private bool IsFlooding()
     {

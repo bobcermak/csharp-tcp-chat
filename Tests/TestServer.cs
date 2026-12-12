@@ -12,9 +12,11 @@ internal sealed class TestServer : IAsyncDisposable
     private readonly ChatServer _server;
     private readonly Task _acceptLoop;
 
-    public TestServer(SessionLimits? limits = null)
+    private static readonly RateLimitSettings Generous = new(int.MaxValue, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(10));
+
+    public TestServer(SessionLimits? limits = null, RateLimitSettings? rate = null)
     {
-        _server = new ChatServer(new ServerOptions(0, Limits.MinMaxLineBytes), limits);
+        _server = new ChatServer(new ServerOptions(0, Limits.MinMaxLineBytes) { Rate = rate ?? Generous }, limits);
         _server.Start();
         _acceptLoop = _server.AcceptClientsAsync(_stop.Token);
     }

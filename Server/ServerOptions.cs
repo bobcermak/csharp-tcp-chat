@@ -7,13 +7,18 @@ internal sealed record ServerOptions(int Port, int MaxLineBytes, int HistorySize
     public const int DefaultPort = 6464;
     public const int DefaultHistorySize = 50;
     public const int MaxHistorySize = 200;
+    public const int MaxRate = 40;
+    public const int MaxSeconds = 3600;
 
-    // Parses "[port] [--max-line <bytes>] [--history <count>]"; throws ArgumentException with a message for the user.
+    public RateLimitSettings Rate { get; init; } = RateLimitSettings.Default;
+
+    // Parses "[port] [--max-line <bytes>] [--history <count>] [--rate <n>] [--warn-window <s>] [--mute <s>]"; throws ArgumentException with a message for the user.
     public static ServerOptions Parse(string[] args)
     {
         int? port = null;
         var maxLine = Limits.DefaultMaxLineBytes;
         var history = DefaultHistorySize;
+        var rate = RateLimitSettings.Default;
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -33,6 +38,18 @@ internal sealed record ServerOptions(int Port, int MaxLineBytes, int HistorySize
                     throw new ArgumentException($"--history needs a number of messages from 0 to {MaxHistorySize}.");
                 }
             }
+            else if (arg == "--rate")
+            {
+                rate = rate with { PerSecond = ReadNumber(args, ref i, arg, MaxRate) };
+            }
+            else if (arg == "--warn-window")
+            {
+                rate = rate with { WarnWindow = TimeSpan.FromSeconds(ReadNumber(args, ref i, arg, MaxSeconds)) };
+            }
+            else if (arg == "--mute")
+            {
+                rate = rate with { Mute = TimeSpan.FromSeconds(ReadNumber(args, ref i, arg, MaxSeconds)) };
+            }
             else if (arg.StartsWith("--", StringComparison.Ordinal))
             {
                 throw new ArgumentException($"Unknown option {arg}.");
@@ -43,10 +60,20 @@ internal sealed record ServerOptions(int Port, int MaxLineBytes, int HistorySize
             }
             else
             {
-                throw new ArgumentException($"Invalid argument {arg}. Usage: Server [port] [--max-line <bytes>] [--history <count>]");
+                throw new ArgumentException($"Invalid argument {arg}. Usage: Server [port] [--max-line <bytes>] [--history <count>] [--rate <n>] [--warn-window <s>] [--mute <s>]");
             }
         }
 
-        return new ServerOptions(port ?? DefaultPort, maxLine, history);
+        return new ServerOptions(port ?? DefaultPort, maxLine, history) { Rate = rate };
+    }
+
+    private static int ReadNumber(string[] args, ref int i, string name, int max)
+    {
+        if (i + 1 >= args.Length || !int.TryParse(args[++i], out var value) || value is < 1 || value > max)
+        {
+            throw new ArgumentException($"{name} needs a number from 1 to {max}.");
+        }
+
+        return value;
     }
 }

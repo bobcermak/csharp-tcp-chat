@@ -13,6 +13,15 @@ public class ServerOptionsTests
         Assert.Equal(6464, options.Port);
         Assert.Equal(Limits.DefaultMaxLineBytes, options.MaxLineBytes);
         Assert.Equal(50, options.HistorySize);
+        Assert.Equal(RateLimitSettings.Default, options.Rate);
+    }
+
+    [Fact]
+    public void ReadsRateLimitSettings()
+    {
+        var options = ServerOptions.Parse(["--rate", "3", "--warn-window", "60", "--mute", "5"]);
+
+        Assert.Equal(new RateLimitSettings(3, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(5)), options.Rate);
     }
 
     [Fact]
@@ -43,6 +52,12 @@ public class ServerOptionsTests
     [InlineData("--history", "-1")]
     [InlineData("--history", "201")]
     [InlineData("--history", "abc")]
+    [InlineData("--rate")]
+    [InlineData("--rate", "0")]
+    [InlineData("--rate", "41")]
+    [InlineData("--warn-window", "0")]
+    [InlineData("--mute", "3601")]
+    [InlineData("--mute", "x")]
     [InlineData("6464", "6465")]
     public void RejectsInvalidArguments(params string[] args)
     {
