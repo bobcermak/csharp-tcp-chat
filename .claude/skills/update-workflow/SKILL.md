@@ -13,6 +13,7 @@ Přenášíš novou verzi workflow do tohoto projektu. Workflow je zkopírované
 - Repo workflow je `workflowRepo` z `.claude/workflow.json`, výchozí `bobcermak/agentic-workflow`. Když klíč chybí, doplň ho do plánu. Hlavní větev zjisti přes GitHub.
 - Když je tohle repo samotné repo workflow (`.claude-plugin/plugin.json` s názvem `workflow`), řekni to uživateli a skonči.
 - Když GitHub není dostupný (`gh` ani GitHub MCP), řekni to uživateli a skonči.
+- Zjisti, jestli je workflow nainstalované **jen lokálně**: `git check-ignore -q .claude/workflow/scripts/session-start.sh` skončí úspěšně. Pak je hook v `.claude/settings.local.json` místo `.claude/settings.json` a soubory workflow jsou v `.gitignore`.
 
 Soubor z repa workflow v dané verzi načteš přes `gh api "repos/<repo>/contents/<cesta>?ref=<hash>" -H "Accept: application/vnd.github.raw"`, seznam souborů přes `gh api "repos/<repo>/git/trees/<hash>?recursive=1"`. Konce řádků při porovnání ignoruj.
 
@@ -24,7 +25,7 @@ Najdi commity mezi sync pointem a cílem jen na první rodičovské linii: načt
 
 Každý commit zařaď:
 - **workflow**: mění `.claude/skills/`, `.claude/agents/` nebo `.claude/workflow/` (ve starších commitech `.claude/rules/`, `.claude/scripts/`, `.claude/hooks/`). Řeší krok 2.
-- **projekt**: mění šablony nebo formát `.claude/workflow.json`, `.claude/workflow-sync-point` či hooku v `.claude/settings.json`. Řeší krok 3. Commit může mít oba typy.
+- **projekt**: mění šablony nebo formát `.claude/workflow.json`, `.claude/workflow-sync-point` či hooku v `.claude/settings.json` (u lokální instalace v `.claude/settings.local.json`). Řeší krok 3. Commit může mít oba typy.
 - **ostatní**: mění jen instalátor (`bootstrap/`, `.claude-plugin/`) nebo dokumentaci repa. V projektu není co dělat.
 
 ## 2. Soubory workflow
@@ -38,6 +39,8 @@ Každý soubor zařaď a urči výchozí akci:
 - **upravený projektem**: v projektu se liší od sync pointu i od cíle (nebo sync point neznáš). Připrav sloučení: změny nové verze se převezmou, úprava projektu se zachová. Když se obě změny týkají stejného místa a nejdou spojit, vyhrává úprava projektu a změnu nové verze uveď v závěru.
 - **projekt ho smazal**: v sync pointu byl, v projektu není. Nevrací se.
 
+Jen lokálně: pro každou novou složku skillu v `.claude/skills/` a nového agenta v `.claude/agents/` připrav řádek do `.gitignore` (`.claude/skills/<název>/`, `.claude/agents/<soubor>`), když tam ještě není. U odstraněných ho připrav k odebrání.
+
 ## 3. Převod commitů typu projekt
 Pro každý commit typu projekt (v pořadí od nejstaršího) přečti zprávu a diff a připrav konkrétní změny souborů projektu: v monorepu ve všech modulech, u víc rep i v repu architektury, když se mění šablony `system/`. Commity na sebe navazují, takže každý připravuj nad stavem po předchozím.
 - Když commit mění strukturu záznamů (například v `docs/TASKS.md`), připrav i převod existujících záznamů.
@@ -48,7 +51,7 @@ Pro každý commit typu projekt (v pořadí od nejstaršího) přečti zprávu a
 ## 4. Plán a jediné schválení
 Ukaž jeden přehled:
 - sync point a cíl, počet nových commitů a jejich stručné shrnutí podle typu (hash, datum, zpráva),
-- soubory workflow po skupinách z kroku 2 (u aktualizovaných stačí seznam, u sloučených jednou větou, co projekt upravil a co se převezme),
+- soubory workflow po skupinách z kroku 2 (u aktualizovaných stačí seznam, u sloučených jednou větou, co projekt upravil a co se převezme), u lokální instalace i řádky přidané do `.gitignore` a odebrané z něj,
 - u každého commitu typu projekt: co mění a které soubory projektu se upraví, včetně převodu záznamů a mazání,
 - výchozí rozhodnutí, která jsi udělal místo otázek (sync point, konflikty sloučení, místa s `TODO(workflow)`).
 

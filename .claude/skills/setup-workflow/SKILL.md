@@ -58,7 +58,7 @@ Navrhni, co se vytvoří, a po schválení to vytvoř. Existující soubory nep�
 - Single: `templates/project/` do kořene repa (`CLAUDE.md`, `README.md`, `docs/`).
 - Monorepo: `templates/project/` do složky každého modulu, `templates/system/` do složky architektury a kořenový `CLAUDE.md` jen se sekcemi `Produkt`, `Principy`, `Názvosloví`, `Jazyk` a seznamem modulů. `.claude/workflow.json` a celé workflow v `.claude/` jsou jen v kořeni.
 - Multirepo: `templates/project/` do kořene repa. Když se zakládá repo architektury, `templates/system/` do jeho klonu.
-- `.claude/settings.json`: ověř, že má hook `SessionStart` s příkazem `bash "$CLAUDE_PROJECT_DIR/.claude/workflow/scripts/session-start.sh"` (zapisuje ho `/install-workflow`), a když chybí, navrhni ho doplnit. U multirepo přidej do `permissions.allow` i `Bash(git -C * pull --ff-only)`.
+- Hook: workflow je nainstalované **jen lokálně**, když `git check-ignore -q .claude/workflow/scripts/session-start.sh` skončí úspěšně. Pak je hook v `.claude/settings.local.json`, jinak v `.claude/settings.json`. Ověř, že tam je hook `SessionStart` s příkazem `f="$CLAUDE_PROJECT_DIR/.claude/workflow/scripts/session-start.sh"; [ -f "$f" ] && bash "$f" || true` (zapisuje ho `/install-workflow`). Když chybí nebo má starý tvar bez kontroly `[ -f "$f" ]`, navrhni ho doplnit nebo nahradit. U multirepo přidej do `permissions.allow` i `Bash(git -C * pull --ff-only)`.
 - Multirepo: absolutní cestu ke klonu zapiš do `.claude/settings.local.json` jako `env.ARCHITECTURE_REPO` a do `permissions.additionalDirectories`.
 
 ## 4. Převod staré verze
@@ -102,8 +102,10 @@ Uveď změněné soubory (u multirepo zvlášť v repu architektury), co zůstal
 - změny chování navrhuješ příkazem `/design <téma>`, schválený úkol implementuješ v novém chatu příkazem `/implement T-xxx`,
 - `/update-workflow` převezme do tohoto projektu novou verzi workflow (skills, pravidla, šablony), jiných projektů se nedotkne,
 - `/readme` vytvoří profesionální README s mockupy,
+- u projektu s UI: `/visual-design` navrhne vzhled, který nepůsobí šablonovitě, a `/interactions` odezvu tlačítek,
 - `/create-skill` udělá z opakovaného postupu vlastní skill projektu (agent ho nabízí i sám),
+- `/create-agent` udělá z opakovaného samostatného úkolu (recenze, průzkum, testy) vlastního subagenta projektu (agent ho nabízí i sám),
 - `/sync-notion` dorovná úkoly v Notionu (běží i samo po každé změně úkolů),
 - `/check-architecture` hlídá, že fakta mezi moduly jsou na správném místě (monorepo, multirepo).
 
-Připomeň commit; u multirepo nejdřív repo architektury, pak modul.
+Připomeň commit; u multirepo nejdřív repo architektury, pak modul. Při lokální instalaci řekni, že soubory workflow v `.gitignore` se necommitují, commituje se jen dokumentace projektu.

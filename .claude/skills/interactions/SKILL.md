@@ -15,7 +15,7 @@ Kód neměň, dokud uživatel neschválí, kam který vzor patří.
 - Knihovny pro animace, gesta a haptiku, které projekt už má (Reanimated, Gesture Handler, Moti, expo-haptics, Motion/Framer Motion, View Transitions…). Nové závislosti jen po souhlasu.
 - Existující komponenty tlačítek, přepínačů, toastů a design systém (tokeny, barvy, rádiusy). Vzory stav nad nimi, ne vedle nich.
 - Seznam důležitých tlačítek a přepínačů: obrazovka, prvek, co dělá, jestli volá server, jestli je riskantní nebo nevratný, jestli může být zablokovaný.
-- Když existují skills k frameworku (`frontend-design`, `web-design-guidelines`, `react-native-skills`, `expo-*` a podobné), řiď se jimi.
+- Když existují skills k frameworku (`frontend-design`, `web-design-guidelines`, `react-native-skills`, `expo-*` a podobné), řiď se jimi. Vzhled (tokeny, typografie, barvy) řeší skill `visual-design`, tady jen chování.
 
 ## 2. Mapování
 Pro každý ze 14 vzorů v `patterns.md` urči, kam v aplikaci patří, nebo proč ho vynecháváš. Ke každému místu napiš proč. Vynechat vzor je v pořádku a často správně: liquid glass bez fotek a map pod tlačítkem, srdíčko v aplikaci bez lajků, haptika na webu.
@@ -54,6 +54,8 @@ Projdi s uživatelem kontrolní seznam a u každého bodu uveď, jestli jsi ho o
 - světlý i tmavý motiv.
 
 U webu můžeš stavy vyfotit nebo proklikat v prohlížeči (Playwright, skill `webapp-testing`). Stažení prohlížeče předem ohlas a počkej na souhlas.
+
+Nakonec projdi sekce 1 a 5 v `.claude/skills/visual-design/tells.md` (stejný pohyb a stejná pružina na všem, animace bez důvodu, spinner, který problikne, toast na všechno, jen odezva na najetí myší). Vzor, který tam spadá, zmírni nebo vynech.
 
 ## 5. Závěr
 Shrň: tabulku tlačítek, vzory a kam šly (i vynechané s důvodem), nové komponenty, změněné obrazovky, výsledky kontrol a co musí uživatel ověřit na zařízení. Doporuč commit.

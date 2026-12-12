@@ -12,6 +12,7 @@ Skill zapisuješ až po výslovném schválení návrhu. Dotaz ani dílčí souh
 - **Pravidlo, které platí vždy** (styl, zákaz, konvence), nepatří do skillu, ale do `CLAUDE.md` projektu. Navrhni tam řádek a skonči.
 - **Technologie s oficiálním skillem výrobce** (framework, databáze, platby): použij skill `add-skills`, nepiš vlastní.
 - **Existující skill**: projdi `.claude/skills/*/SKILL.md` (i skills workflow a výrobců). Když podobný skill už je, navrhni jeho rozšíření. Skills workflow (`design`, `implement`, `setup-workflow`, `update-workflow` a další z `.claude/skills/` dodané workflow) neupravuj, jejich změnu by přepsal nebo musel slučovat `/update-workflow`. Vlastní postup k nim patří do nového skillu nebo do `CLAUDE.md`.
+- **Samostatný úkol, který má běžet ve vlastním kontextu** (průzkum, recenze, testy) a jen vrátit výsledek: použij skill `create-agent`.
 - **Jednorázová práce** skill nepotřebuje.
 
 ## 2. Podklady

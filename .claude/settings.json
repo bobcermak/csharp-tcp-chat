@@ -9,7 +9,7 @@
   },
   "hooks": {
     "SessionStart": [
-      { "hooks": [ { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/workflow/scripts/session-start.sh\"", "timeout": 20 } ] }
+      { "hooks": [ { "type": "command", "command": "f=\"$CLAUDE_PROJECT_DIR/.claude/workflow/scripts/session-start.sh\"; [ -f \"$f\" ] && bash \"$f\" || true", "timeout": 20 } ] }
     ]
   }
 }

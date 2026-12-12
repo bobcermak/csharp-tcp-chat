@@ -40,7 +40,7 @@ Platí pro každý kód, který napíšeš nebo upravíš, pokud sekce `Styl kó
 Přidej záznam do `docs/DECISIONS.md`. Když se tím mění aktuální chování nebo klíčové rozhodnutí, uprav i dotčený spec, `docs/ARCHITECTURE.md` nebo `CLAUDE.md`.
 
 ## Skills
-Když projekt používá technologii, ke které nemáš skill, nabídni skill `add-skills`. Skills instaluj jen z oficiálních repozitářů výrobců, jen po výslovném souhlasu uživatele a po instalaci je celé zkontroluj. Když v projektu podruhé děláš stejný postup (nasazení, vydání, migrace…), nabídni z něj vlastní skill skillem `create-skill`.
+Když projekt používá technologii, ke které nemáš skill, nabídni skill `add-skills`. Skills instaluj jen z oficiálních repozitářů výrobců, jen po výslovném souhlasu uživatele a po instalaci je celé zkontroluj. Když v projektu podruhé děláš stejný postup (nasazení, vydání, migrace…), nabídni z něj vlastní skill skillem `create-skill`. Když opakovaně zadáváš stejný samostatný úkol, který zahlcuje kontext nebo potřebuje nezávislý pohled (průzkum, recenze, testy), nabídni z něj subagenta skillem `create-agent`.
 
 ## Git
 Necommituj ani nepushuj, pokud o to uživatel výslovně nepožádá.
