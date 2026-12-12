@@ -167,7 +167,7 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
         {
             await ApplyAsync(message);
         }
-        catch (Exception e) when (e is not (OutOfMemoryException or IOException or ObjectDisposedException))
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
             Console.Error.WriteLine($"Zprávu {message.Type} nejde zobrazit: {e.Message}");
         }

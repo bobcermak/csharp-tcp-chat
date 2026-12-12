@@ -23,13 +23,26 @@ internal sealed class PrivateRelay(UserRegistry users)
             case MessageType.Private:
                 if (users.Find(message.Target!) is { Name: { } recipientName } recipient)
                 {
-                    recipient.Send(message with { Target = recipientName });
+                    recipient.Send(new Message
+                    {
+                        Type = MessageType.Private,
+                        Id = message.Id,
+                        Sender = session.Name,
+                        Target = recipientName,
+                        Nonce = message.Nonce,
+                        Ciphertext = message.Ciphertext,
+                        Tag = message.Tag,
+                        RequestReceipt = message.RequestReceipt,
+                    });
                 }
                 else
                 {
                     NotConnected(session, message);
                 }
 
+                break;
+            case MessageType.Receipt:
+                session.Send(Message.ErrorText("Potvrzení o přečtení zatím není k dispozici.", message.Id));
                 break;
         }
 

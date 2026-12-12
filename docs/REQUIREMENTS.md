@@ -64,7 +64,7 @@ Co projekt musí umět.
 - Název: Soukromá zpráva (whisper)
 - Popis: `/msg jméno text` doručí celý text (víc slov) jen danému uživateli.
 - Původ: zadání
-- Stav: schváleno
+- Stav: platí
 - Schváleno: 2026-12-10, Bohuslav Čermák.
 - AC:
   - AC-002.1: Podmínky: A pošle `/msg B ahoj jak se máš`. Výsledek: B vidí „A (soukromě): ahoj jak se máš“, C nic. Ověření: integrační test.
@@ -154,7 +154,7 @@ Co projekt musí umět.
 - Název: E2EE soukromé zprávy
 - Popis: Klienti si vymění veřejné klíče ECDH (P-256) přes server a soukromé zprávy šifrují AES-GCM (unikátní náhodný nonce na zprávu). Server přeposílá jen šifrovaný blob. `/fingerprint jméno` ukáže otisk klíče protějšku a klient upozorní, když se klíč známého uživatele změní.
 - Původ: zadání
-- Stav: schváleno
+- Stav: platí
 - Schváleno: 2026-12-10, Bohuslav Čermák.
 - AC:
   - AC-010.1: Podmínky: A pošle B soukromou zprávu. Výsledek: B vidí text, na serveru (log, paměť zprávy) je jen šifrovaný obsah. Ověření: integrační test s kontrolou zpráv procházejících serverem.

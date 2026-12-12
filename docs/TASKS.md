@@ -132,8 +132,8 @@
 - Hotovo když: Kritéria z `Vazby` jsou ověřená.
 - Ověření:
   - Plán: Unit testy šifrování (pozměněný ciphertext, změna klíče, jiná velikost písmen ve jméně), integrační test s kontrolou zpráv procházejících serverem.
-  - Výsledek: (vyplnit po provedení)
-- Stav: nezahajeno
+  - Výsledek: 2026-12-12, Windows 10, .NET SDK 9.0.301, necommitnutý stav nad 0624618. Unit testy (`Tests/E2eeTests.cs`): AC-010.2 `Ac010_2_TamperedMessageIsRejected` (ciphertext, tag, nonce, AD, jiný klíč) a `Ac010_2_TamperedIncomingMessageIsDroppedWithWarning`, AC-010.3 `Ac010_3_ChangedKeyShowsWarningWithNewFingerprint`. Dále shodný klíč na obou stranách, unikátní nonce u 1000 zpráv, odmítnutí klíče mimo P-256, replay, obnova klíče po přepojení, timeout, cizí a nevyžádaný klíč, jeden dotaz na uživatele, žádná záplava dotazů z nečitelných zpráv. Integrační testy (`Tests/PrivateMessageTests.cs`, skuteční klienti a server na localhostu): AC-002.1 a AC-010.1 `Ac002_1_And_Ac010_1_OnlyRecipientReadsAndServerSeesOnlyCiphertext` (B vidí „A (soukromě): ahoj jak se máš“, C nic, proxy mezi A a serverem nezachytila otevřený text), AC-002.2 `Ac002_2_UnknownRecipientGetsError`, přepojení příjemce s novým klíčem (zpráva dojde, odesílatel dostane varování), shodné otisky, server přeposílá jen šifrovaná pole. `dotnet build`: 0 chyb, 0 upozornění. `dotnet test`: 265 úspěšných, 0 neúspěšných, 0 přeskočených, pětkrát po sobě. `dotnet format --verify-no-changes`: bez změn. Ručně: server na portu 6472 a dva klienti, bob dostal „alice (soukromě): ahoj jak se máš“, `/msg nikdo x` vypsal „Uživatel nikdo není připojen.“, `/fingerprint` na obou stranách ukázal křížově stejné otisky. Odchylka od původního návrhu: klíč se žádá před každou zprávou (D-006). `/msgr` a `receipt` zůstávají na T-007.
+- Stav: dokonceno
 - Poznámky: Dělá Bohuslav Čermák.
 
 ## Sprint 2 (2026-12-11 až 2026-12-11)

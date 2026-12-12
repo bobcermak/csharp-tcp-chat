@@ -266,7 +266,7 @@ public sealed class PrivateMessengerTests : IDisposable
     {
         await _alice.SendAsync("bob", "nikdy");
 
-        await _aliceOut.WaitForAsync("Klíč uživatele bob nepřišel");
+        await _aliceOut.WaitForAsync("Zpráva pro bob se neodeslala: klíč nepřišel");
         Assert.Single(_aliceSent);
     }
 
@@ -280,6 +280,90 @@ public sealed class PrivateMessengerTests : IDisposable
 
         Assert.DoesNotContain("nepřišel", _aliceOut.ToString());
         Assert.Single(_aliceSent);
+    }
+
+    [Fact]
+    public async Task JunkPrivateMessagesDoNotFloodKeyRequests()
+    {
+        await DeliverToBobAsync(await AliceEncryptsAsync("platná"));
+        _bobSent.Clear();
+        var junk = (await AliceEncryptsAsync("x")) with { Sender = "alice" };
+
+        for (var i = 0; i < 30; i++)
+        {
+            await _bob.HandleIncomingAsync(junk with { Id = Message.NewId(), Ciphertext = Convert.ToBase64String(new byte[8]) });
+        }
+
+        Assert.Single(_bobSent);
+        await _bob.HandleKeyAsync(KeyReply(_bobSent[0], "alice", _aliceKey));
+        for (var i = 0; i < 30; i++)
+        {
+            await _bob.HandleIncomingAsync(junk with { Id = Message.NewId(), Ciphertext = Convert.ToBase64String(new byte[8]) });
+        }
+
+        Assert.Single(_bobSent);
+    }
+
+    [Fact]
+    public async Task KeyForDifferentUserIsRejected()
+    {
+        using var mallory = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        await _alice.SendAsync("bob", "tajné");
+
+        await _alice.HandleKeyAsync(KeyReply(_aliceSent[0], "mallory", mallory));
+
+        Assert.Single(_aliceSent);
+        Assert.Contains("Server poslal klíč uživatele mallory místo bob", _aliceOut.ToString());
+    }
+
+    [Fact]
+    public async Task UnsolicitedKeyIsIgnored()
+    {
+        await _alice.HandleKeyAsync(Message.Create(MessageType.Key) with
+        {
+            Content = "bob",
+            PublicKey = Convert.ToBase64String(_bobKey.PublicKey.ExportSubjectPublicKeyInfo()),
+            RefId = Message.NewId(),
+        });
+
+        await _alice.SendAsync("bob", "x");
+        Assert.Equal(MessageType.KeyRequest, Assert.Single(_aliceSent).Type);
+    }
+
+    [Fact]
+    public async Task ConcurrentMessagesToSameUserShareOneKeyRequest()
+    {
+        await _alice.SendAsync("bob", "jedna");
+        await _alice.SendAsync("BOB", "dvě");
+
+        Assert.Single(_aliceSent);
+        await _alice.HandleKeyAsync(KeyReply(_aliceSent[0], "bob", _bobKey));
+
+        Assert.Equal([MessageType.KeyRequest, MessageType.Private, MessageType.Private], _aliceSent.Select(m => m.Type));
+    }
+
+    [Fact]
+    public async Task FailedSendLeavesNoPendingTimeout()
+    {
+        var output = new SafeWriter();
+        var broken = new PrivateMessenger(new KeyStore(_aliceKey), _ => throw new IOException("down"), new ConsoleView(output), TimeSpan.FromMilliseconds(100));
+
+        await Assert.ThrowsAsync<IOException>(() => broken.SendAsync("bob", "x"));
+        await Task.Delay(400);
+
+        Assert.DoesNotContain("nepřišel", output.ToString());
+    }
+
+    [Fact]
+    public async Task SenderGoneBeforeKeyIsReported()
+    {
+        var message = await AliceEncryptsAsync("pozdě");
+        _bobSent.Clear();
+
+        await _bob.HandleIncomingAsync(message with { Sender = "alice" });
+        _bob.HandleError(Message.ErrorText("Uživatel alice není připojen.", _bobSent[0].Id));
+
+        Assert.Contains("Soukromou zprávu od alice nejde přečíst", _bobOut.ToString());
     }
 
     [Fact]

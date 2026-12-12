@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using Common;
 
@@ -6,21 +7,36 @@ namespace Client.E2ee;
 internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, ConsoleView view, TimeSpan? keyTimeout = null)
 {
     private const int ReplayWindow = 1000;
+    private const int MaxActionsPerRequest = 20;
     private static readonly TimeSpan DefaultKeyTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan RefreshCooldown = TimeSpan.FromSeconds(2);
 
     private readonly Lock _lock = new();
-    private readonly Dictionary<string, Pending> _pending = [];
+    private readonly Dictionary<string, KeyWait> _waits = [];
+    private readonly Dictionary<string, string> _requestByTarget = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, long> _lastRefresh = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, SeenIds> _seen = new(StringComparer.OrdinalIgnoreCase);
 
     public Task SendAsync(string target, string text) => RequestKeyAsync(new PendingSend(target, text));
 
     public Task ShowFingerprintAsync(string target) => RequestKeyAsync(new PendingFingerprint(target));
 
-    // Stores the key from the server, warns when it changed, and finishes whatever was waiting for it (send, fingerprint, decrypt).
+    // Accepts only a key that answers our own request for that user, warns when it changed, then finishes the actions that waited for it.
     public async Task HandleKeyAsync(Message key)
     {
-        var pending = key.RefId is null ? null : Take(key.RefId);
+        if (key.RefId is null || Take(key.RefId) is not { } wait)
+        {
+            return;
+        }
+
         var name = key.Content!;
+        if (!string.Equals(name, wait.Target, StringComparison.OrdinalIgnoreCase))
+        {
+            view.Error($"Server poslal klíč uživatele {name} místo {wait.Target}, nic se neodeslalo.");
+            Report(wait.Actions, "server poslal cizí klíč");
+            return;
+        }
+
         KeyUpdate update;
         try
         {
@@ -28,7 +44,8 @@ internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, 
         }
         catch (CryptographicException)
         {
-            view.Error($"Neplatný klíč uživatele {name}, nic se neodeslalo.");
+            view.Error($"Neplatný klíč uživatele {name}.");
+            Report(wait.Actions, "neplatný klíč");
             return;
         }
 
@@ -38,30 +55,35 @@ internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, 
             view.Error($"{peer.Name} má nový klíč (znovu připojen?), ověř otisk /fingerprint {peer.Name}. Nový otisk: {E2eeCrypto.DisplayFingerprint(peer.PublicKey)}");
         }
 
-        switch (pending)
+        var fingerprintShown = false;
+        foreach (var action in wait.Actions)
         {
-            case PendingSend toSend:
-                await SendEncryptedAsync(peer, toSend.Text);
-                break;
-            case PendingFingerprint:
-                view.Info($"Otisk {peer.Name}: {E2eeCrypto.DisplayFingerprint(peer.PublicKey)}");
-                view.Info($"Tvůj otisk: {E2eeCrypto.DisplayFingerprint(keys.OwnPublicKey)}");
-                break;
-            case PendingDecrypt toDecrypt:
-                await ShowIncomingAsync(peer, toDecrypt.Message, canRefreshKey: false);
-                break;
+            switch (action)
+            {
+                case PendingSend toSend:
+                    await SendEncryptedAsync(peer, toSend.Text);
+                    break;
+                case PendingFingerprint when !fingerprintShown:
+                    fingerprintShown = true;
+                    view.Info($"Otisk {peer.Name}: {E2eeCrypto.DisplayFingerprint(peer.PublicKey)}");
+                    view.Info($"Tvůj otisk: {E2eeCrypto.DisplayFingerprint(keys.OwnPublicKey)}");
+                    break;
+                case PendingDecrypt toDecrypt:
+                    await ShowIncomingAsync(peer, toDecrypt.Message, canRefreshKey: false);
+                    break;
+            }
         }
     }
 
     public void HandleError(Message error)
     {
-        if (error.RefId is not null)
+        if (error.RefId is not null && Take(error.RefId) is { } wait)
         {
-            Take(error.RefId);
+            Report(wait.Actions.OfType<PendingDecrypt>(), "uživatel už není připojen");
         }
     }
 
-    // Decrypts and shows an incoming private message; asks for the sender's key when it is unknown, and once more when decryption fails.
+    // Decrypts and shows an incoming private message; asks for the sender's key when it is unknown, and refreshes it when decryption fails.
     public async Task HandleIncomingAsync(Message message)
     {
         if (message.Sender is not { } sender || WasSeen(sender, message.Id!))
@@ -105,7 +127,7 @@ internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, 
             return;
         }
 
-        if (canRefreshKey)
+        if (canRefreshKey && MayRefresh(peer.Name))
         {
             await RequestKeyAsync(new PendingDecrypt(peer.Name, message));
             return;
@@ -130,39 +152,112 @@ internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, 
         });
     }
 
-    private async Task RequestKeyAsync(Pending pending)
+    // Joins the request already in flight for the target, or sends a new one; the timeout starts only after the request was really sent.
+    private async Task RequestKeyAsync(Pending action)
     {
-        var request = Message.Create(MessageType.KeyRequest) with { Target = pending.Target };
+        Message? request = null;
+        var overflow = false;
         lock (_lock)
         {
-            _pending[request.Id!] = pending;
+            if (_requestByTarget.TryGetValue(action.Target, out var id) && _waits.TryGetValue(id, out var wait))
+            {
+                overflow = wait.Actions.Count >= MaxActionsPerRequest;
+                if (!overflow)
+                {
+                    wait.Actions.Add(action);
+                }
+            }
+            else
+            {
+                request = Message.Create(MessageType.KeyRequest) with { Target = action.Target };
+                _waits[request.Id!] = new KeyWait(action.Target, [action]);
+                _requestByTarget[action.Target] = request.Id!;
+            }
+        }
+
+        if (overflow)
+        {
+            Report(action is PendingDecrypt ? [] : [action], "příliš mnoho čekajících zpráv");
+            return;
+        }
+
+        if (request is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await send(request);
+        }
+        catch
+        {
+            Take(request.Id!);
+            throw;
         }
 
         _ = ExpireAsync(request.Id!);
-        await send(request);
     }
 
     private async Task ExpireAsync(string requestId)
     {
         await Task.Delay(keyTimeout ?? DefaultKeyTimeout);
-        var text = Take(requestId) switch
+        if (Take(requestId) is { } wait)
         {
-            PendingSend s => $"Klíč uživatele {s.Target} nepřišel, zpráva se neodeslala.",
-            PendingFingerprint f => $"Klíč uživatele {f.Target} nepřišel.",
-            PendingDecrypt d => $"Klíč uživatele {d.Target} nepřišel, jeho soukromou zprávu nejde přečíst.",
+            Report(wait.Actions, "klíč nepřišel");
+        }
+    }
+
+    private bool MayRefresh(string sender)
+    {
+        lock (_lock)
+        {
+            if (_requestByTarget.ContainsKey(sender))
+            {
+                return true;
+            }
+
+            var now = Stopwatch.GetTimestamp();
+            if (_lastRefresh.TryGetValue(sender, out var last) && Stopwatch.GetElapsedTime(last, now) < RefreshCooldown)
+            {
+                return false;
+            }
+
+            _lastRefresh[sender] = now;
+            return true;
+        }
+    }
+
+    private void Report(IEnumerable<Pending> actions, string reason)
+    {
+        var texts = actions.Select(action => action switch
+        {
+            PendingSend s => $"Zpráva pro {s.Target} se neodeslala: {reason}.",
+            PendingFingerprint f => $"Otisk {f.Target} nejde zobrazit: {reason}.",
+            PendingDecrypt d => $"Soukromou zprávu od {d.Target} nejde přečíst: {reason}.",
             _ => null,
-        };
-        if (text is not null)
+        });
+        foreach (var text in texts.OfType<string>().Distinct())
         {
             view.Error(text);
         }
     }
 
-    private Pending? Take(string requestId)
+    private KeyWait? Take(string requestId)
     {
         lock (_lock)
         {
-            return _pending.Remove(requestId, out var pending) ? pending : null;
+            if (!_waits.Remove(requestId, out var wait))
+            {
+                return null;
+            }
+
+            if (_requestByTarget.TryGetValue(wait.Target, out var id) && id == requestId)
+            {
+                _requestByTarget.Remove(wait.Target);
+            }
+
+            return wait;
         }
     }
 
@@ -206,6 +301,8 @@ internal sealed class PrivateMessenger(KeyStore keys, Func<Message, Task> send, 
     private sealed record PendingFingerprint(string Target) : Pending(Target);
 
     private sealed record PendingDecrypt(string Target, Message Message) : Pending(Target);
+
+    private sealed record KeyWait(string Target, List<Pending> Actions);
 
     private sealed record SeenIds(HashSet<string> Ids, Queue<string> Order);
 }

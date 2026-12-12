@@ -103,6 +103,43 @@ public sealed class PrivateMessageTests : IAsyncLifetime
         Assert.Equal(bOwn, bAsSeenByA);
     }
 
+    [Fact]
+    public async Task ServerRelaysOnlyEncryptedFields()
+    {
+        using var bob = await _server.LoginAsync("bob");
+        using var alice = await _server.LoginAsync("alice");
+        var nonce = Convert.ToBase64String(new byte[Limits.NonceSize]);
+        var tag = Convert.ToBase64String(new byte[Limits.TagSize]);
+
+        await alice.SendAsync(Message.Create(MessageType.Private) with
+        {
+            Target = "bob",
+            Nonce = nonce,
+            Ciphertext = "AAAA",
+            Tag = tag,
+            Content = "plain",
+            PublicKey = TestServer.NewPublicKey(),
+            Items = ["x"],
+        });
+
+        var relayed = await bob.ReceiveUntilAsync(m => m.Type == MessageType.Private);
+        Assert.Equal(("alice", "bob", nonce, "AAAA", tag), (relayed.Sender, relayed.Target, relayed.Nonce, relayed.Ciphertext, relayed.Tag));
+        Assert.Null(relayed.Content);
+        Assert.Null(relayed.PublicKey);
+        Assert.Null(relayed.Items);
+    }
+
+    [Fact]
+    public async Task ReceiptIsNotSilentlyDropped()
+    {
+        using var bob = await _server.LoginAsync("bob");
+        using var alice = await _server.LoginAsync("alice");
+
+        await alice.SendAsync(Message.Create(MessageType.Receipt) with { Target = "bob", RefId = Message.NewId() });
+
+        Assert.Equal(MessageType.Error, (await alice.ReceiveUntilAsync(m => m.Type == MessageType.Error)).Type);
+    }
+
     private static string Value(string output, string label)
     {
         var line = output.Split('\n').First(l => l.StartsWith(label, StringComparison.Ordinal));

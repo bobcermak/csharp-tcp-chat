@@ -2,6 +2,10 @@ using System.Text;
 using Client;
 
 Console.OutputEncoding = Encoding.UTF8;
+if (Console.IsInputRedirected)
+{
+    Console.InputEncoding = Encoding.UTF8;
+}
 
 ClientOptions options;
 try
