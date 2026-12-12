@@ -14,7 +14,7 @@ internal sealed class ChatServer
     {
         _listener = new TcpListener(IPAddress.Any, options.Port);
         var users = new UserRegistry();
-        var rooms = new RoomManager();
+        var rooms = new RoomManager(options.HistorySize);
         var router = new Router(new RoomRouter(rooms), new PrivateRelay(users), new FileRelay());
         _context = new ServerContext(users, rooms, router, limits ?? SessionLimits.Default, options.MaxLineBytes, time ?? TimeProvider.System);
     }

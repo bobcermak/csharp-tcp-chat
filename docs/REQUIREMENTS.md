@@ -108,7 +108,7 @@ Co projekt musí umět.
 - Název: Historie při přihlášení
 - Popis: Nový uživatel po přihlášení dostane posledních 50 veřejných zpráv, po vstupu do místnosti posledních 50 zpráv místnosti. Soukromé zprávy se neukládají. Počet konfigurovatelný, výchozí 50.
 - Původ: zadání
-- Stav: schváleno
+- Stav: platí
 - Schváleno: 2026-12-10, Bohuslav Čermák.
 - AC:
   - AC-006.1: Podmínky: 60 veřejných zpráv, pak se připojí C. Výsledek: C dostane zprávy 11 až 60 ve správném pořadí. Ověření: integrační test s výchozí hodnotou 50.
@@ -142,7 +142,7 @@ Co projekt musí umět.
 - Název: Místnosti
 - Popis: `/join #room` přepne uživatele do místnosti (založí ji, když neexistuje), `/leave` vrátí do veřejného chatu, `/rooms` vypíše místnosti a počty členů, `/msg #room text` pošle zprávu do místnosti, ve které uživatel je. Zpráva bez příkazu jde do aktuálního kontextu. Uživatel je vždy v jednom kontextu. Prázdná místnost zaniká.
 - Původ: zadání
-- Stav: schváleno
+- Stav: platí
 - Schváleno: 2026-12-10, Bohuslav Čermák.
 - AC:
   - AC-009.1: Podmínky: A a B v #x, C ve veřejném chatu. Výsledek: zprávu A v #x vidí B, ne C. Ověření: integrační test.

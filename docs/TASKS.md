@@ -168,8 +168,8 @@
 - Hotovo když: Kritéria z `Vazby` jsou ověřená.
 - Ověření:
   - Plán: Integrační testy pro každé kritérium.
-  - Výsledek: (vyplnit po provedení)
-- Stav: nezahajeno
+  - Výsledek: 2026-12-12, Windows 10, .NET SDK 9.0.301, necommitnutý stav nad 5118bd2. Testy v `Tests/RoomTests.cs`: AC-006.1 `Ac006_1_NewUserGetsLast50PublicMessagesInOrder` (60 zpráv, C dostane 11 až 60 s `history = true` ve správném pořadí, další zpráva už živě), AC-006.2 `Ac006_2_PrivateMessageIsNotStoredInHistory` (unit test: po soukromé zprávě přes `PrivateRelay` a jedné veřejné je v historii jen veřejná), AC-009.1 `Ac009_1_RoomMessageReachesOnlyMembers`, AC-009.2 `Ac009_2_RoomsListsRoomsWithCountsAndLeaveReturnsToPublic` (`#x (1)`, `#y (2)`, zánik prázdné místnosti, po `/leave` chat do veřejného), AC-009.3 `Ac009_3_MessageToRoomYouAreNotInGivesError` (z veřejného chatu i z jiné místnosti). Navíc: přehrání historie místnosti při `join` a její zánik s místností, opakovaný `join` a `leave` ve veřejném chatu, kruhový buffer `History`, zahození cizích polí z `chat` naživo i v historii, `--history` v `ServerOptionsTests`. `dotnet build`: 0 chyb, 0 upozornění. `dotnet test`: 291 úspěšných, 0 neúspěšných, 0 přeskočených, pětkrát po sobě po opravách z review. `dotnet format --verify-no-changes`: bez změn. Ručně: server na portu 6481 a dva klienti `Client.dll`, bob dostal při přihlášení „alice: zprava pred bobem“, po `/join #x` viděl „[#x] alice: ahoj v x“, `/msg #y nic` vrátilo „Nejsi v místnosti #y.“, alice dostala „Místnosti: #x (2)“ a po `/leave` „Jsi ve veřejném chatu.“. Odchylky: `join`, `leave` a `rooms` zatím nepočítají rate limit, opakované přepínání místností do T-008 brzdí jen strop 50 zpráv/s.
+- Stav: dokonceno
 - Poznámky: Dělá Bohuslav Čermák.
 
 ### T-007

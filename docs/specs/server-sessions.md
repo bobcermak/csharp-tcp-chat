@@ -12,7 +12,7 @@ Kód: `Server/Program.cs`, `Server/ServerOptions.cs`, `Server/SessionLimits.cs`,
 3. Přihlášení:
    - Server zkusí importovat `publicKey` jako SubjectPublicKeyInfo. Klíč musí být celý spotřebovaný a na pojmenované křivce P-256 (explicitní parametry křivky se odmítají). Neplatný klíč: `error` a zavření.
    - Jméno se ověří (spec protocol) a atomicky zaregistruje v `UserRegistry`. Neplatné nebo obsazené jméno: `error` a zavření, ostatní nic nevidí.
-   - Úspěch: `welcome` s kanonickým jménem (vloží se do fronty ještě pod zámkem registru, takže před ním relace nedostane žádné `nickChanged`), pak vstup do veřejného chatu přes `RoomManager.Enter` (ten v jednom kroku pošle `context`, historii a oznámí příchod, spec rooms-history).
+   - Úspěch: `welcome` s kanonickým jménem (vloží se do fronty ještě pod zámkem registru, takže před ním relace nedostane žádné `nickChanged`), pak vstup do veřejného chatu přes `RoomManager.EnterPublic` (ten v jednom kroku pošle `context`, historii a oznámí příchod, spec rooms-history).
    - Po zamítnutém přihlášení server další řádky už nečte, takže druhé `hello` ve stejném zápisu nic nezaregistruje.
 4. Hlavní smyčka: zpráva projde ochranou proti zahlcení a rate limiterem (spec rate-limit), pak ji `Router` podle `type` předá jedné třídě: `list` a `nick` řeší `Session`, `chat`/`join`/`leave`/`rooms` `RoomRouter`, `private`/`receipt`/`keyRequest` `PrivateRelay`, `file*` `FileRelay`. `Router` sám nic nedělá, jen deleguje, aby každá funkce měla vlastní soubor.
 5. `list`: odpověď `list` s `items` = seřazená kanonická jména všech přihlášených.

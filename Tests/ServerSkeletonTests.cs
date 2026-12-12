@@ -12,6 +12,14 @@ public class ServerOptionsTests
 
         Assert.Equal(6464, options.Port);
         Assert.Equal(Limits.DefaultMaxLineBytes, options.MaxLineBytes);
+        Assert.Equal(50, options.HistorySize);
+    }
+
+    [Fact]
+    public void ReadsHistorySize()
+    {
+        Assert.Equal(0, ServerOptions.Parse(["--history", "0"]).HistorySize);
+        Assert.Equal(200, ServerOptions.Parse(["6464", "--history", "200"]).HistorySize);
     }
 
     [Fact]
@@ -31,6 +39,10 @@ public class ServerOptionsTests
     [InlineData("--max-line", "2147483647")]
     [InlineData("--max-line")]
     [InlineData("--unknown")]
+    [InlineData("--history")]
+    [InlineData("--history", "-1")]
+    [InlineData("--history", "201")]
+    [InlineData("--history", "abc")]
     [InlineData("6464", "6465")]
     public void RejectsInvalidArguments(params string[] args)
     {
