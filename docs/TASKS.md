@@ -118,7 +118,7 @@
   - Plán: `dotnet test`, ruční spuštění klienta s `/help`.
   - Výsledek: (vyplnit po provedení)
 - Stav: nezahajeno
-- Poznámky: Dělá Filip Patrman.
+- Poznámky: Dělá Bohuslav Čermák.
 
 ### T-004
 
@@ -134,7 +134,7 @@
   - Plán: Unit testy šifrování (pozměněný ciphertext, změna klíče, jiná velikost písmen ve jméně), integrační test s kontrolou zpráv procházejících serverem.
   - Výsledek: (vyplnit po provedení)
 - Stav: nezahajeno
-- Poznámky: Dělá Filip Patrman.
+- Poznámky: Dělá Bohuslav Čermák.
 
 ## Sprint 2 (2026-12-11 až 2026-12-11)
 
@@ -186,7 +186,7 @@
   - Plán: Integrační testy, včetně potvrzení bez odpovídající zprávy.
   - Výsledek: (vyplnit po provedení)
 - Stav: nezahajeno
-- Poznámky: Dělá Filip Patrman.
+- Poznámky: Dělá Bohuslav Čermák.
 
 ### T-008
 
@@ -222,7 +222,7 @@
   - Plán: Integrační testy se správným a špatným otiskem v čistém adresáři.
   - Výsledek: (vyplnit po provedení)
 - Stav: nezahajeno
-- Poznámky: Dělá Bohuslav Čermák.
+- Poznámky: Dělá Filip Patrman.
 
 ### T-010
 
