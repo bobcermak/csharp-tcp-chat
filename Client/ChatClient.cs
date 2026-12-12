@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
+using Client.E2ee;
 using Common;
 
 namespace Client;
@@ -14,6 +15,7 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
     private readonly ECDiffieHellman _key = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
     private readonly SemaphoreSlim _writeLock = new(1, 1);
     private Stream? _stream;
+    private PrivateMessenger? _messenger;
 
     public string? Name { get; private set; }
 
@@ -27,6 +29,7 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
             view.Error("Upozornění: TLS zatím není hotové, spojení není šifrované a --pin se zatím nekontroluje.");
         }
 
+        _messenger = new PrivateMessenger(new KeyStore(_key), SendAsync, view);
         var name = await AskNameAsync();
         if (name is null)
         {
@@ -100,14 +103,14 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
                 var message = Parse(line);
                 if (message?.Type == MessageType.Welcome)
                 {
-                    Handle(message);
+                    await HandleAsync(message);
                     view.Info("Napiš /help pro seznam příkazů.");
                     return true;
                 }
 
                 if (message is not null)
                 {
-                    Handle(message);
+                    await HandleAsync(message);
                 }
 
                 if (message?.Type == MessageType.Error)
@@ -137,7 +140,7 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
             {
                 if (Parse(line) is { } message)
                 {
-                    Handle(message);
+                    await HandleAsync(message);
                 }
             }
         }
@@ -158,33 +161,48 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
     }
 
     // Applies and shows one message; a failure here never ends the client, it only skips that message.
-    private void Handle(Message message)
+    private async Task HandleAsync(Message message)
     {
         try
         {
-            Apply(message);
-            view.Show(message);
+            await ApplyAsync(message);
         }
-        catch (Exception e) when (e is not OutOfMemoryException)
+        catch (Exception e) when (e is not (OutOfMemoryException or IOException or ObjectDisposedException))
         {
             Console.Error.WriteLine($"Zprávu {message.Type} nejde zobrazit: {e.Message}");
         }
     }
 
-    private void Apply(Message message)
+    private async Task ApplyAsync(Message message)
     {
         switch (message.Type)
         {
             case MessageType.Welcome:
                 Name = message.Content;
                 break;
-            case MessageType.NickChanged when string.Equals(message.Content, Name, StringComparison.OrdinalIgnoreCase):
-                Name = message.Target;
+            case MessageType.NickChanged:
+                if (string.Equals(message.Content, Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    Name = message.Target;
+                }
+
+                _messenger!.HandleNickChanged(message.Content!, message.Target!);
                 break;
             case MessageType.Context:
                 Room = message.Target;
                 break;
+            case MessageType.Error:
+                _messenger!.HandleError(message);
+                break;
+            case MessageType.Key:
+                await _messenger!.HandleKeyAsync(message);
+                return;
+            case MessageType.Private:
+                await _messenger!.HandleIncomingAsync(message);
+                return;
         }
+
+        view.Show(message);
     }
 
     // Reads commands until /quit or end of input (returns true) or until sending fails because the connection dropped (returns false).
@@ -198,15 +216,9 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
                 return true;
             }
 
-            var message = ToMessage(command);
-            if (message is null)
-            {
-                continue;
-            }
-
             try
             {
-                await SendAsync(message);
+                await ExecuteAsync(command);
             }
             catch (Exception e) when (e is IOException or ObjectDisposedException)
             {
@@ -215,6 +227,24 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
         }
 
         return true;
+    }
+
+    private async Task ExecuteAsync(Command command)
+    {
+        switch (command.Kind)
+        {
+            case CommandKind.Private:
+                await _messenger!.SendAsync(command.Target!, command.Text!);
+                return;
+            case CommandKind.Fingerprint:
+                await _messenger!.ShowFingerprintAsync(command.Target!);
+                return;
+        }
+
+        if (ToMessage(command) is { } message)
+        {
+            await SendAsync(message);
+        }
     }
 
     private Message? ToMessage(Command command)
@@ -241,8 +271,8 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
             case CommandKind.Invalid:
                 view.Error(command.Text!);
                 return null;
-            case CommandKind.Private or CommandKind.PrivateWithReceipt or CommandKind.Fingerprint:
-                view.Error("Soukromé zprávy zatím nejsou k dispozici.");
+            case CommandKind.PrivateWithReceipt:
+                view.Error("Potvrzení o přečtení zatím není k dispozici.");
                 return null;
             case CommandKind.Send:
                 view.Error("Přenos souborů zatím není k dispozici.");

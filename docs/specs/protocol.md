@@ -44,7 +44,7 @@ Typy zpráv (`MessageType`) a povinná pole navíc k `type` a `id`:
 | `private` | oba | `target`, `nonce`, `ciphertext`, `tag` | Šifrovaná soukromá zpráva. |
 | `receipt` | oba | `target`, `refId` | Potvrzení o přečtení soukromé zprávy `refId`. |
 | `keyRequest` | K → S | `target` | Žádost o veřejný klíč uživatele. |
-| `key` | S → K | `content`, `publicKey` | Kanonické jméno a jeho veřejný klíč. |
+| `key` | S → K | `content`, `publicKey` | Kanonické jméno a jeho veřejný klíč, `refId` = id `keyRequest`. |
 | `list` | K → S / S → K | - / `items` | Žádost / seznam uživatelů. |
 | `nick` | K → S | `content` | Žádost o změnu jména, `content` = nové jméno. |
 | `nickChanged` | S → K | `content`, `target` | Oznámení: `content` = staré jméno, `target` = nové. |

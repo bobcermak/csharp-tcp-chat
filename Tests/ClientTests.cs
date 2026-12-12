@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Client;
 using Common;
 
@@ -347,43 +346,5 @@ public class ChatClientTests
         }
 
         Assert.Contains(text, output.ToString());
-    }
-
-    private sealed class ScriptedInput : TextReader
-    {
-        private readonly BlockingCollection<string> _lines = [];
-
-        public void Add(string line) => _lines.Add(line);
-
-        public override string? ReadLine() => _lines.TryTake(out var line, TimeSpan.FromSeconds(10)) ? line : null;
-    }
-
-    private sealed class SafeWriter : StringWriter
-    {
-        private readonly Lock _lock = new();
-
-        public override void Write(string? value)
-        {
-            lock (_lock)
-            {
-                base.Write(value);
-            }
-        }
-
-        public override void WriteLine(string? value)
-        {
-            lock (_lock)
-            {
-                base.WriteLine(value);
-            }
-        }
-
-        public override string ToString()
-        {
-            lock (_lock)
-            {
-                return base.ToString();
-            }
-        }
     }
 }

@@ -184,13 +184,13 @@ internal sealed class Session
             return false;
         }
 
+        PublicKey = hello.PublicKey;
         if (!_server.Users.TryAdd(name, this))
         {
             SendAndClose(Message.ErrorText($"Jméno {name} je obsazené.", hello.Id));
             return false;
         }
 
-        PublicKey = hello.PublicKey;
         Interlocked.CompareExchange(ref _state, (int)SessionState.LoggedIn, (int)SessionState.AwaitingHello);
         Send(Message.Create(MessageType.Welcome) with { Content = name });
         _server.Rooms.EnterPublic(this);

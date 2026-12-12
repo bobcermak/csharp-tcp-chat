@@ -9,10 +9,11 @@ Kód: `Client/E2ee/KeyStore.cs`, `Client/E2ee/E2eeCrypto.cs`, `Client/E2ee/Priva
 
 Klíče:
 - Klient při startu vygeneruje pár ECDH P-256 (jen v paměti, nový při každém spuštění) a pošle veřejný klíč v `hello`. Server ho ověří a uloží k relaci (server-sessions).
-- Před první soukromou zprávou uživateli B klient pošle `keyRequest` (`target = B`). Server odpoví `key` s kanonickým jménem a klíčem B, nebo `error`, když B není připojen. Zprávy čekající na klíč drží klient ve frontě (max 5 s, pak chyba).
+- Před **každou** soukromou zprávou uživateli B klient pošle `keyRequest` (`target = B`) a zprávu zašifruje až klíčem z odpovědi (D-006). Server odpoví `key` s kanonickým jménem a klíčem B a `refId` = id dotazu, nebo `error` „Uživatel B není připojen.“ se stejným `refId`. Zprávy čekající na klíč drží klient podle id dotazu (max 5 s, pak chyba „Klíč uživatele B nepřišel, zpráva se neodeslala.“).
+- Příjemce, který klíč odesílatele nezná, si ho vyžádá stejně a zprávu dešifruje po odpovědi. Když dešifrování známým klíčem selže, klíč odesílatele jednou obnoví a zkusí to znovu (odesílatel se mohl znovu připojit s novým klíčem).
 - `KeyStore` je slovník kanonické jméno → veřejný klíč (porovnání bez ohledu na velikost písmen). Když pro stejné jméno přijde jiný klíč (přepojení, cizí uživatel po `nick`), klient zobrazí varování „B má nový klíč (znovu připojen?), ověř otisk /fingerprint B“. Po `nickChanged` přesune záznam ze starého jména na nové.
 - Neplatný klíč od serveru (import nebo derivace selže): chyba „Neplatný klíč uživatele B“, zpráva se nepošle, klient běží dál.
-- `/fingerprint jméno`: když klíč nemá, nejdřív si ho vyžádá. Zobrazí SHA-256 otisk veřejného klíče protějšku a vlastní otisk (prvních 16 bajtů hex po skupinách), aby je šlo porovnat mimo chat.
+- `/fingerprint jméno`: vždy si nejdřív vyžádá aktuální klíč. Zobrazí SHA-256 otisk veřejného klíče protějšku a vlastní otisk (prvních 16 bajtů hex po skupinách), aby je šlo porovnat mimo chat.
 
 Šifrování:
 - Sdílené tajemství ECDH, z něj HKDF-SHA256 klíč AES-256. Info `TcpChat-E2EE-v1`, salt = SPKI bajty obou veřejných klíčů seřazené ordinálně a spojené. Nezávisí na jménech, takže velikost písmen ani `/nick` šifrování nerozbijí. Stejný klíč pro oba směry.
@@ -20,7 +21,7 @@ Klíče:
 - `/msg B text` → `private` s `target = B`. `/msgr` totéž s `requestReceipt = true`.
 
 Server (`PrivateRelay`):
-- `keyRequest`: odpoví `key` nebo `error`.
+- `keyRequest`: odpoví `key` (s `refId` dotazu) nebo `error`.
 - `private`: ověří, že `target` je připojený uživatel, nastaví `sender`, přepošle beze změny šifrovaných polí. Obsah nikam neukládá ani neloguje. Když `requestReceipt`, zaeviduje čekající potvrzení (`id`, odesílatel, příjemce, platnost 60 s). Neexistující příjemce: `error` odesílateli.
 - `receipt`: přepošle jen tehdy, když existuje evidované čekající potvrzení s `refId`, jehož příjemce je odesílatel receiptu a odesílatel je `target`. Potvrzení se tím spotřebuje. Jinak zprávu tiše zahodí. Evidence je jen v paměti, max 100 čekajících na relaci.
 

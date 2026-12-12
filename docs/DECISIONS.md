@@ -52,3 +52,11 @@ Proč je projekt navržený tak, jak je, a co jsme zamítli.
 - **Rozhodnutí:** `Server/Router.cs` jen předá zprávu podle `type` třídě dané funkce (`RoomRouter`, `PrivateRelay`, `FileRelay`, `Session`). Celý `Message` se dodá v prvním úkolu.
 - **Důvod:** Projekt dělají dva lidé souběžně. Každá funkce v samostatném souboru omezí konflikty v gitu.
 - **Zamítnuto:** Jeden velký `switch` s logikou v `ChatServer.cs` jako v základu.
+
+## D-006: Klíč protějšku se vyžádá před každou soukromou zprávou
+- **Datum:** 2026-12-12
+- **Stav:** Platí
+- **Vazby:** T-004
+- **Rozhodnutí:** Odesílatel pošle `keyRequest` před každou soukromou zprávou a šifruje klíčem z odpovědi `key` (ta nese `refId` dotazu). Příjemce při neúspěšném dešifrování jednou obnoví klíč odesílatele a zkusí to znovu.
+- **Důvod:** Klíče jsou jen v paměti a vznikají při každém spuštění (D-004). Kdyby klient držel klíč z první zprávy, po přepojení protějšku by šifroval starým klíčem, zprávy by nešly přečíst a varování o změně klíče by se nikdy neukázalo. Round trip navíc je v lokální síti zanedbatelný.
+- **Zamítnuto:** Klíč jen před první zprávou (původní návrh specu, viz výše). Obnova jen u příjemce (odesílatel by se o novém klíči dozvěděl až po restartu).
