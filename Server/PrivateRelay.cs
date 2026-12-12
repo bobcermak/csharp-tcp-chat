@@ -10,7 +10,7 @@ internal sealed class PrivateRelay(UserRegistry users)
         switch (message.Type)
         {
             case MessageType.KeyRequest:
-                if (users.Find(message.Target!) is { Name: { } name, PublicKey: { } key })
+                if (users.FindWithName(message.Target!) is ({ PublicKey: { } key }, var name))
                 {
                     session.Send(Message.Create(MessageType.Key) with { Content = name, PublicKey = key, RefId = message.Id });
                 }
@@ -21,7 +21,7 @@ internal sealed class PrivateRelay(UserRegistry users)
 
                 break;
             case MessageType.Private:
-                if (users.Find(message.Target!) is { Name: { } recipientName } recipient)
+                if (users.FindWithName(message.Target!) is (var recipient, var recipientName))
                 {
                     recipient.Send(new Message
                     {

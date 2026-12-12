@@ -85,7 +85,7 @@ Co projekt musí umět.
 - Název: Změna jména
 - Popis: `/nick nové` změní jméno během relace a oznámí změnu ostatním. Obsazené nebo prázdné jméno server zamítne.
 - Původ: zadání
-- Stav: schváleno
+- Stav: platí
 - Schváleno: 2026-12-10, Bohuslav Čermák.
 - AC:
   - AC-004.1: Podmínky: A pošle `/nick Alice`. Výsledek: ostatní vidí „A je nyní Alice“, `/list` ukazuje Alice, soukromé zprávy na Alice dojdou. Ověření: integrační test.

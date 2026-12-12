@@ -152,8 +152,8 @@
 - Hotovo když: Kritéria z `Vazby` jsou ověřená.
 - Ověření:
   - Plán: Integrační testy a unit test souběhu `TryRename`.
-  - Výsledek: (vyplnit po provedení)
-- Stav: nezahajeno
+  - Výsledek: 2026-12-12, Windows 10, .NET SDK 9.0.301, necommitnutý stav nad 787b124. Testy v `Tests/NickTests.cs`: AC-004.1 `Ac004_1_EveryoneSeesRenameAndListShowsNewName` (oba vidí `nickChanged` A → Alice, `/list` ukazuje Alice, chat chodí pod novým jménem) a `Ac004_1_PrivateMessagesReachRenamedUser` (skutečné klienty `ChatClient`: C vidí „A je nyní Alice.“ a `/msg Alice` dojde zašifrovaně), AC-004.2 `Ac004_2_TakenEmptyOrSameNameGivesErrorOnlyToRequester` (obsazené jméno, jiná velikost písmen cizího jména, prázdné jméno, stejné jméno: `error` jen žadateli, `/list` beze změny, B nic nevidí), AC-004.3 `Ac004_3_ConcurrentRenameToSameNameLetsExactlyOneWin` (200 kol dvou souběžných `TryRename` na „X“ a „x“ s bariérou, vždy právě jeden uspěje). Navíc: uvolnění starého jména, změna velikosti písmen vlastního jména, přejmenování neregistrované relace. `dotnet build`: 0 chyb, 0 upozornění. `dotnet test`: 276 úspěšných, 0 neúspěšných, 0 přeskočených, pětkrát po sobě po opravách z review. `dotnet format --verify-no-changes`: bez změn. Odchylky: `/nick` zatím nepočítá rate limit, protože `RateLimiter` ještě neexistuje. Opakované přejmenování tak do T-008 brzdí jen strop 50 zpráv/s.
+- Stav: dokonceno
 - Poznámky: Dělá Bohuslav Čermák.
 
 ### T-006

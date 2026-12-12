@@ -43,7 +43,9 @@ internal sealed class Session
         });
     }
 
-    public string? Name { get; set; }
+    private volatile string? _name;
+
+    public string? Name { get => _name; set => _name = value; }
 
     public string? PublicKey { get; private set; }
 
@@ -97,7 +99,22 @@ internal sealed class Session
 
     public Task HandleNickAsync(Message request)
     {
-        Send(Message.ErrorText("/nick zatím není k dispozici.", request.Id));
+        var newName = request.Content!;
+        var result = _server.Users.TryRename(this, newName, static (oldName, name) =>
+            Encode(Message.Create(MessageType.NickChanged) with { Content = oldName, Target = name }));
+        switch (result)
+        {
+            case RenameResult.Taken:
+                Send(Message.ErrorText($"Jméno {newName} je obsazené.", request.Id));
+                break;
+            case RenameResult.Unchanged:
+                Send(Message.ErrorText($"Už se jmenuješ {newName}.", request.Id));
+                break;
+            case RenameResult.NotRegistered:
+                Send(Message.ErrorText("Nejsi přihlášen/a.", request.Id));
+                break;
+        }
+
         return Task.CompletedTask;
     }
 
@@ -185,14 +202,13 @@ internal sealed class Session
         }
 
         PublicKey = hello.PublicKey;
-        if (!_server.Users.TryAdd(name, this))
+        if (!_server.Users.TryAdd(name, this, Message.Create(MessageType.Welcome) with { Content = name }))
         {
             SendAndClose(Message.ErrorText($"Jméno {name} je obsazené.", hello.Id));
             return false;
         }
 
         Interlocked.CompareExchange(ref _state, (int)SessionState.LoggedIn, (int)SessionState.AwaitingHello);
-        Send(Message.Create(MessageType.Welcome) with { Content = name });
         _server.Rooms.EnterPublic(this);
         return true;
     }
