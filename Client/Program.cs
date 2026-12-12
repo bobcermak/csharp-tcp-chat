@@ -1,15 +1,18 @@
+using System.Text;
 using Client;
 
-const int DefaultPort = 6464;
+Console.OutputEncoding = Encoding.UTF8;
 
-var host = args.Length > 0 ? args[0] : "127.0.0.1";
-var port = DefaultPort;
-if (args.Length > 1 && (!int.TryParse(args[1], out port) || port is <= 0 or > 65535))
+ClientOptions options;
+try
 {
-    Console.Error.WriteLine("Usage: Client [host] [port]");
+    options = ClientOptions.Parse(args);
+}
+catch (ArgumentException e)
+{
+    Console.Error.WriteLine(e.Message);
     return 1;
 }
 
-var client = new ChatClient(host, port);
-await client.RunAsync();
-return 0;
+var client = new ChatClient(options, new ConsoleView(), Console.In);
+return await client.RunAsync();

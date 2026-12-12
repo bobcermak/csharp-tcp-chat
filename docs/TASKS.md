@@ -116,8 +116,8 @@
 - Hotovo když: Unit testy `CommandParser` (všechny příkazy, víceslovný text, chybějící argumenty) a čištění výstupu projdou. AC-002.1 se ověří celé až s T-004.
 - Ověření:
   - Plán: `dotnet test`, ruční spuštění klienta s `/help`.
-  - Výsledek: (vyplnit po provedení)
-- Stav: nezahajeno
+  - Výsledek: 2026-12-12, Windows 10, .NET SDK 9.0.301, necommitnutý stav nad 40a38e6. `Tests/ClientTests.cs`: `CommandParserTests` (všechny příkazy, víceslovný text `/msg B ahoj jak  se máš` celý, mezery navíc, `#room`, chybějící a nadbytečné argumenty, neplatná jména a místnosti, text přes 2000 znaků), `ConsoleViewTests` (ESC, CR/LF, C1, bidi, zero-width, oddělovače, tagy mimo BMP; formát chatu, místnosti, historie, systému, chyb, seznamů, soukromé zprávy; `/help` obsahuje všechny příkazy), `ClientOptionsTests`, `ChatClientTests` (skutečný klient proti testovacímu serveru: opakovaný dotaz na jméno, přihlášení, chat dojde druhému uživateli, chyby příkazů, `/list`, `/quit`; obsazené jméno, nedostupný server, server bez odpovědi). `dotnet build`: 0 chyb, 0 upozornění. `dotnet test`: 228 úspěšných, 0 neúspěšných, 0 přeskočených, třikrát po sobě. `dotnet format --verify-no-changes`: bez změn. Ručně: server na portu 6471, `Client.dll 127.0.0.1 6471`, vstup `alice`, `/help` (výpis všech příkazů s diakritikou), `ahoj`, `/bogus`, `/list`, `/quit`, kód 0; `Client.dll x 99999` vypíše použití a kód 1. AC-002.1 je ověřené jen pro parsování `/msg`, celé až s T-004.
+- Stav: dokonceno
 - Poznámky: Dělá Bohuslav Čermák.
 
 ### T-004

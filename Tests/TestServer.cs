@@ -19,6 +19,8 @@ internal sealed class TestServer : IAsyncDisposable
         _acceptLoop = _server.AcceptClientsAsync(_stop.Token);
     }
 
+    public int Port => _server.Port;
+
     public static string NewPublicKey()
     {
         using var key = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
