@@ -10,6 +10,8 @@ internal sealed record SessionLimits(
     TimeSpan LingerTimeout,
     int? SendBufferSize)
 {
+    public TimeSpan FileIdleTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
     public static SessionLimits Default { get; } = new(
         QueueCapacity: 1000,
         QueueMaxBytes: 4 * 1024 * 1024,

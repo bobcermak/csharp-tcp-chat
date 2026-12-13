@@ -166,7 +166,7 @@ Co projekt musí umět.
 - Název: Přenos malého souboru
 - Popis: `/send jméno cesta` pošle soubor do max 1 MB (konfigurovatelné, výchozí 1 MB) po chuncích 64 kB s SHA-256 celého souboru. Příjemce ho uloží do složky `downloads/` pod očištěným názvem (bez cesty) a ověří kontrolní součet.
 - Původ: zadání
-- Stav: schváleno
+- Stav: platí
 - Schváleno: 2026-12-10, Bohuslav Čermák.
 - AC:
   - AC-011.1: Podmínky: soubor 200 kB. Výsledek: příjemce má bajtově shodný soubor, obě strany vidí potvrzení. Ověření: integrační test.

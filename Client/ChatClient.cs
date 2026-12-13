@@ -3,21 +3,25 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
 using Client.E2ee;
+using Client.Files;
 using Common;
 
 namespace Client;
 
-internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextReader input, TimeSpan? welcomeTimeout = null, TimeSpan? handshakeTimeout = null)
+internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextReader input, TimeSpan? welcomeTimeout = null, TimeSpan? handshakeTimeout = null, string? downloadsDirectory = null)
 {
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan DefaultWelcomeTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan DefaultHandshakeTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan SweepPeriod = TimeSpan.FromSeconds(1);
 
     private readonly ECDiffieHellman _key = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
     private readonly SemaphoreSlim _writeLock = new(1, 1);
     private Stream? _stream;
     private PrivateMessenger? _messenger;
+    private FileSender? _fileSender;
+    private FileReceiver? _fileReceiver;
 
     public string? Name { get; private set; }
 
@@ -34,6 +38,8 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
         }
 
         _messenger = new PrivateMessenger(new KeyStore(_key), SendAsync, view);
+        _fileSender = new FileSender(SendAsync, view, options.MaxFileBytes);
+        _fileReceiver = new FileReceiver(SendAsync, view, downloadsDirectory ?? Path.Combine(Environment.CurrentDirectory, "downloads"), options.MaxFileBytes);
         var name = await AskNameAsync();
         if (name is null)
         {
@@ -88,6 +94,7 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
             return 1;
         }
 
+        using var sweep = new Timer(_ => SweepFiles(), null, SweepPeriod, SweepPeriod);
         var receive = ReceiveLoopAsync(reader);
         var typing = InputLoopAsync();
         var finished = await Task.WhenAny(receive, typing);
@@ -221,7 +228,18 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
                 break;
             case MessageType.Error:
                 _messenger!.HandleError(message);
+                _fileSender!.HandleReply(message);
                 break;
+            case MessageType.System:
+                _fileSender!.HandleReply(message);
+                break;
+            case MessageType.FileStart or MessageType.FileChunk or MessageType.FileEnd:
+                await _fileReceiver!.HandleAsync(message);
+                return;
+            case MessageType.FileResult:
+                await _fileReceiver!.HandleResultAsync(message);
+                _fileSender!.HandleResult(message);
+                return;
             case MessageType.Key:
                 await _messenger!.HandleKeyAsync(message);
                 return;
@@ -273,6 +291,9 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
             case CommandKind.Fingerprint:
                 await _messenger!.ShowFingerprintAsync(command.Target!);
                 return;
+            case CommandKind.Send:
+                await _fileSender!.SendAsync(command.Target!, command.Text!);
+                return;
         }
 
         if (ToMessage(command) is { } message)
@@ -305,11 +326,21 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
             case CommandKind.Invalid:
                 view.Error(command.Text!);
                 return null;
-            case CommandKind.Send:
-                view.Error("Přenos souborů zatím není k dispozici.");
-                return null;
             default:
                 return null;
+        }
+    }
+
+    private async void SweepFiles()
+    {
+        try
+        {
+            _fileSender!.Sweep();
+            await _fileReceiver!.SweepAsync();
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            Console.Error.WriteLine($"Kontrola přenosů souborů selhala: {e.Message}");
         }
     }
 

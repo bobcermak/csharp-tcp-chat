@@ -14,7 +14,11 @@ internal sealed class Router(RoomRouter rooms, PrivateRelay privates, FileRelay 
         _ => Reject(session, message),
     };
 
-    public void Disconnected(Session session) => privates.Disconnected(session);
+    public void Disconnected(Session session)
+    {
+        privates.Disconnected(session);
+        files.Disconnected(session);
+    }
 
     private static Task Reject(Session session, Message message)
     {

@@ -61,7 +61,7 @@ Typy zpráv (`MessageType`) a povinná pole navíc k `type` a `id`:
 
 ## Data
 
-Nic se neukládá, protokol jen definuje tvar zpráv. Konstanty v `Common/Limits.cs`: chunk 64 kB, výchozí limit řádku 256 kB, výchozí limit souboru 1 MB, max. délka `content` 2000 znaků.
+Nic se neukládá, protokol jen definuje tvar zpráv. Konstanty v `Common/Limits.cs`: chunk 64 kB, výchozí limit řádku 256 kB, výchozí limit souboru 1 MB a jeho horní mez 2 MB, max. délka `content` 2000 znaků.
 
 ## Stavy
 

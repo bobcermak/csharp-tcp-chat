@@ -14,7 +14,9 @@ internal sealed record ServerOptions(int Port, int MaxLineBytes, int HistorySize
 
     public string CertPath { get; init; } = Tls.DefaultCertPath;
 
-    // Parses "[port] [--cert <path>] [--max-line <bytes>] [--history <count>] [--rate <n>] [--warn-window <s>] [--mute <s>]"; throws ArgumentException with a message for the user.
+    public long MaxFileBytes { get; init; } = Limits.DefaultMaxFileBytes;
+
+    // Parses "[port] [--cert <path>] [--max-line <bytes>] [--history <count>] [--rate <n>] [--warn-window <s>] [--mute <s>] [--max-file <bytes>]"; throws ArgumentException with a message for the user.
     public static ServerOptions Parse(string[] args)
     {
         int? port = null;
@@ -22,6 +24,7 @@ internal sealed record ServerOptions(int Port, int MaxLineBytes, int HistorySize
         var history = DefaultHistorySize;
         var rate = RateLimitSettings.Default;
         var cert = Tls.DefaultCertPath;
+        var maxFile = Limits.DefaultMaxFileBytes;
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -62,6 +65,13 @@ internal sealed record ServerOptions(int Port, int MaxLineBytes, int HistorySize
             {
                 rate = rate with { Mute = TimeSpan.FromSeconds(ReadNumber(args, ref i, arg, MaxSeconds)) };
             }
+            else if (arg == "--max-file")
+            {
+                if (i + 1 >= args.Length || !long.TryParse(args[++i], out maxFile) || maxFile is <= 0 or > Limits.MaxMaxFileBytes)
+                {
+                    throw new ArgumentException($"--max-file needs a number of bytes from 1 to {Limits.MaxMaxFileBytes}.");
+                }
+            }
             else if (arg.StartsWith("--", StringComparison.Ordinal))
             {
                 throw new ArgumentException($"Unknown option {arg}.");
@@ -72,11 +82,11 @@ internal sealed record ServerOptions(int Port, int MaxLineBytes, int HistorySize
             }
             else
             {
-                throw new ArgumentException($"Invalid argument {arg}. Usage: Server [port] [--cert <path>] [--max-line <bytes>] [--history <count>] [--rate <n>] [--warn-window <s>] [--mute <s>]");
+                throw new ArgumentException($"Invalid argument {arg}. Usage: Server [port] [--cert <path>] [--max-line <bytes>] [--history <count>] [--rate <n>] [--warn-window <s>] [--mute <s>] [--max-file <bytes>]");
             }
         }
 
-        return new ServerOptions(port ?? DefaultPort, maxLine, history) { Rate = rate, CertPath = cert };
+        return new ServerOptions(port ?? DefaultPort, maxLine, history) { Rate = rate, CertPath = cert, MaxFileBytes = maxFile };
     }
 
     private static int ReadNumber(string[] args, ref int i, string name, int max)

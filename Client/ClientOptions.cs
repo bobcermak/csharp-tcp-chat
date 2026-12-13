@@ -28,9 +28,9 @@ internal sealed record ClientOptions(string Host, int Port, string? Pin, long Ma
 
                     break;
                 case "--max-file":
-                    if (i + 1 >= args.Length || !long.TryParse(args[++i], out maxFile) || maxFile <= 0)
+                    if (i + 1 >= args.Length || !long.TryParse(args[++i], out maxFile) || maxFile is <= 0 or > Limits.MaxMaxFileBytes)
                     {
-                        throw new ArgumentException("--max-file potřebuje kladný počet bajtů.");
+                        throw new ArgumentException($"--max-file potřebuje počet bajtů od 1 do {Limits.MaxMaxFileBytes}.");
                     }
 
                     break;

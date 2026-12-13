@@ -20,8 +20,10 @@ internal sealed class ChatServer
         _listener = new TcpListener(IPAddress.Any, options.Port);
         var users = new UserRegistry();
         var rooms = new RoomManager(options.HistorySize);
-        var router = new Router(new RoomRouter(rooms), new PrivateRelay(users, time), new FileRelay());
-        _context = new ServerContext(users, rooms, router, limits ?? SessionLimits.Default, options.MaxLineBytes, time ?? TimeProvider.System, options.Rate);
+        limits ??= SessionLimits.Default;
+        var files = new FileRelay(users, options.MaxFileBytes, time, limits.FileIdleTimeout);
+        var router = new Router(new RoomRouter(rooms), new PrivateRelay(users, time), files);
+        _context = new ServerContext(users, rooms, router, limits, options.MaxLineBytes, time ?? TimeProvider.System, options.Rate);
     }
 
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;

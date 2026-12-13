@@ -80,9 +80,9 @@ internal sealed class TestServer : IAsyncDisposable
 
     private static readonly RateLimitSettings Generous = new(int.MaxValue, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(10));
 
-    public TestServer(SessionLimits? limits = null, RateLimitSettings? rate = null)
+    public TestServer(SessionLimits? limits = null, RateLimitSettings? rate = null, long maxFileBytes = Limits.DefaultMaxFileBytes)
     {
-        _server = new ChatServer(new ServerOptions(0, Limits.MinMaxLineBytes) { Rate = rate ?? Generous }, TestTls.Server, limits);
+        _server = new ChatServer(new ServerOptions(0, Limits.MinMaxLineBytes) { Rate = rate ?? Generous, MaxFileBytes = maxFileBytes }, TestTls.Server, limits);
         _server.Start();
         _acceptLoop = _server.AcceptClientsAsync(_stop.Token);
     }

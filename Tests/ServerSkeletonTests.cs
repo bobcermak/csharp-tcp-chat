@@ -14,6 +14,14 @@ public class ServerOptionsTests
         Assert.Equal(Limits.DefaultMaxLineBytes, options.MaxLineBytes);
         Assert.Equal(50, options.HistorySize);
         Assert.Equal(RateLimitSettings.Default, options.Rate);
+        Assert.Equal(Limits.DefaultMaxFileBytes, options.MaxFileBytes);
+    }
+
+    [Fact]
+    public void ReadsMaxFile()
+    {
+        Assert.Equal(5000, ServerOptions.Parse(["--max-file", "5000"]).MaxFileBytes);
+        Assert.Equal(Limits.MaxMaxFileBytes, ServerOptions.Parse(["--max-file", "2097152"]).MaxFileBytes);
     }
 
     [Fact]
@@ -59,6 +67,10 @@ public class ServerOptionsTests
     [InlineData("--mute", "3601")]
     [InlineData("--mute", "x")]
     [InlineData("6464", "6465")]
+    [InlineData("--max-file")]
+    [InlineData("--max-file", "0")]
+    [InlineData("--max-file", "x")]
+    [InlineData("--max-file", "2097153")]
     public void RejectsInvalidArguments(params string[] args)
     {
         Assert.Throws<ArgumentException>(() => ServerOptions.Parse(args));

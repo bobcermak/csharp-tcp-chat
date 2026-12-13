@@ -244,6 +244,8 @@ public class ClientOptionsTests
     [InlineData("--pin", "xyz")]
     [InlineData("--max-file", "-1")]
     [InlineData("--max-file")]
+    [InlineData("--max-file", "0")]
+    [InlineData("--max-file", "2097153")]
     [InlineData("--unknown")]
     [InlineData("a", "1", "b")]
     public void RejectsInvalidArguments(params string[] args)

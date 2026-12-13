@@ -34,7 +34,7 @@ public class HistoryTests
         var users = new UserRegistry();
         var rooms = new RoomManager();
         var relay = new PrivateRelay(users);
-        var context = new ServerContext(users, rooms, new Router(new RoomRouter(rooms), relay, new FileRelay()), SessionLimits.Default, Limits.DefaultMaxLineBytes, TimeProvider.System, RateLimitSettings.Default);
+        var context = new ServerContext(users, rooms, new Router(new RoomRouter(rooms), relay, new FileRelay(users, Limits.DefaultMaxFileBytes)), SessionLimits.Default, Limits.DefaultMaxLineBytes, TimeProvider.System, RateLimitSettings.Default);
         var a = new Session(new MemoryStream(), context);
         var b = new Session(new MemoryStream(), context);
         users.TryAdd("A", a);

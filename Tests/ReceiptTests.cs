@@ -17,7 +17,7 @@ public class PendingReceiptsTests
     {
         var users = new UserRegistry();
         var rooms = new RoomManager();
-        var context = new ServerContext(users, rooms, new Router(new RoomRouter(rooms), new PrivateRelay(users), new FileRelay()), SessionLimits.Default, Limits.DefaultMaxLineBytes, TimeProvider.System, RateLimitSettings.Default);
+        var context = new ServerContext(users, rooms, new Router(new RoomRouter(rooms), new PrivateRelay(users), new FileRelay(users, Limits.DefaultMaxFileBytes)), SessionLimits.Default, Limits.DefaultMaxLineBytes, TimeProvider.System, RateLimitSettings.Default);
         return (new Session(new MemoryStream(), context), new Session(new MemoryStream(), context), new Session(new MemoryStream(), context));
     }
 
