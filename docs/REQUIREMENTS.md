@@ -181,7 +181,7 @@ Co projekt musí umět.
 - Název: Spuštění a nápověda
 - Popis: Server bere port (výchozí 6464), klient adresu a port (výchozí 127.0.0.1 6464). Klient má `/help` se všemi příkazy. README popisuje spuštění.
 - Původ: zadání
-- Stav: schváleno
+- Stav: platí
 - Schváleno: 2026-12-10, Bohuslav Čermák.
 - AC:
   - AC-012.1: Podmínky: spuštění serveru a klienta bez argumentů ve stejném pracovním adresáři, pak klienta s adresou, portem a `--pin`. Výsledek: klient se připojí na výchozí adresu s otiskem ze `server.pin` a na zadanou adresu se zadaným otiskem. Ověření: ruční postup z README.
