@@ -137,7 +137,7 @@ public sealed class PrivateMessageTests : IAsyncLifetime
     {
         var input = new ScriptedInput();
         var output = new SafeWriter();
-        var client = new ChatClient(new ClientOptions("127.0.0.1", port ?? _server.Port, null, Limits.DefaultMaxFileBytes), new ConsoleView(output), input);
+        var client = new ChatClient(new ClientOptions("127.0.0.1", port ?? _server.Port, TestTls.ServerPin, Limits.DefaultMaxFileBytes), new ConsoleView(output), input);
         var running = new RunningClient(input, output, client.RunAsync());
         _clients.Add(running);
         input.Add(name);

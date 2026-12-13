@@ -12,18 +12,30 @@ internal sealed record ServerOptions(int Port, int MaxLineBytes, int HistorySize
 
     public RateLimitSettings Rate { get; init; } = RateLimitSettings.Default;
 
-    // Parses "[port] [--max-line <bytes>] [--history <count>] [--rate <n>] [--warn-window <s>] [--mute <s>]"; throws ArgumentException with a message for the user.
+    public string CertPath { get; init; } = Tls.DefaultCertPath;
+
+    // Parses "[port] [--cert <path>] [--max-line <bytes>] [--history <count>] [--rate <n>] [--warn-window <s>] [--mute <s>]"; throws ArgumentException with a message for the user.
     public static ServerOptions Parse(string[] args)
     {
         int? port = null;
         var maxLine = Limits.DefaultMaxLineBytes;
         var history = DefaultHistorySize;
         var rate = RateLimitSettings.Default;
+        var cert = Tls.DefaultCertPath;
 
         for (var i = 0; i < args.Length; i++)
         {
             var arg = args[i];
-            if (arg == "--max-line")
+            if (arg == "--cert")
+            {
+                if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]))
+                {
+                    throw new ArgumentException("--cert needs a path to a PFX file.");
+                }
+
+                cert = args[++i];
+            }
+            else if (arg == "--max-line")
             {
                 if (i + 1 >= args.Length || !int.TryParse(args[++i], out maxLine)
                     || maxLine is < Limits.MinMaxLineBytes or > Limits.MaxMaxLineBytes)
@@ -60,11 +72,11 @@ internal sealed record ServerOptions(int Port, int MaxLineBytes, int HistorySize
             }
             else
             {
-                throw new ArgumentException($"Invalid argument {arg}. Usage: Server [port] [--max-line <bytes>] [--history <count>] [--rate <n>] [--warn-window <s>] [--mute <s>]");
+                throw new ArgumentException($"Invalid argument {arg}. Usage: Server [port] [--cert <path>] [--max-line <bytes>] [--history <count>] [--rate <n>] [--warn-window <s>] [--mute <s>]");
             }
         }
 
-        return new ServerOptions(port ?? DefaultPort, maxLine, history) { Rate = rate };
+        return new ServerOptions(port ?? DefaultPort, maxLine, history) { Rate = rate, CertPath = cert };
     }
 
     private static int ReadNumber(string[] args, ref int i, string name, int max)

@@ -1,5 +1,8 @@
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 
 namespace Server;
 
@@ -9,9 +12,11 @@ internal sealed class ChatServer
 {
     private readonly TcpListener _listener;
     private readonly ServerContext _context;
+    private readonly SslStreamCertificateContext _certificate;
 
-    public ChatServer(ServerOptions options, SessionLimits? limits = null, TimeProvider? time = null)
+    public ChatServer(ServerOptions options, X509Certificate2 certificate, SessionLimits? limits = null, TimeProvider? time = null)
     {
+        _certificate = Tls.CreateContext(certificate);
         _listener = new TcpListener(IPAddress.Any, options.Port);
         var users = new UserRegistry();
         var rooms = new RoomManager(options.HistorySize);
@@ -73,8 +78,20 @@ internal sealed class ChatServer
                 client.SendBufferSize = sendBuffer;
             }
 
-            var session = new Session(client.GetStream(), _context, client.Client);
+            var stream = await Tls.AuthenticateAsync(client.GetStream(), _certificate, cancellationToken);
+            var session = new Session(stream, _context, client.Client);
             await session.RunAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (OperationCanceledException)
+        {
+            Console.WriteLine("TLS handshake timed out, connection closed.");
+        }
+        catch (AuthenticationException e)
+        {
+            Console.WriteLine($"TLS handshake failed, connection closed: {e.Message}");
         }
         catch (Exception e)
         {

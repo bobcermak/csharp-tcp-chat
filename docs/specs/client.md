@@ -2,13 +2,13 @@
 
 Konzolový klient: argumenty, připojení, čtení vstupu, parsování příkazů a bezpečné zobrazení zpráv. Nepatří sem šifrování (private-e2ee), soubory (file-transfer) a TLS (tls), klient je jen volá.
 
-Stav: schváleno. Vazby: T-009, T-010.
+Stav: schváleno. Vazby: T-010.
 Kód: `Client/Program.cs`, `Client/ClientOptions.cs`, `Client/ChatClient.cs`, `Client/CommandParser.cs`, `Client/ConsoleView.cs`. Požadavky: FR-001 až FR-005, FR-009, FR-012.
 
 ## Jak funguje
 
-1. Argumenty čte `ClientOptions`: `[host] [port] [--pin <sha256>] [--max-file <bajty>]` (výchozí 127.0.0.1 6464). `--pin` je 64 hex znaků, dvojtečky se ignorují. Neplatný argument: hláška s použitím a kód 1. Otisk certifikátu bere z `--pin`, jinak ze souboru `server.pin` v pracovním adresáři (návrh T-009, spec tls). Dokud TLS není, klient s `--pin` vypíše upozornění, že spojení není šifrované.
-2. Zeptá se na jméno a opakuje dotaz, dokud jméno neodpovídá pravidlům (spec protocol). Připojí se (timeout 5 s), provede TLS (návrh T-009), pošle `hello` se jménem a veřejným klíčem. Čeká nejvýš 10 s na `welcome` (odtud vlastní kanonické jméno) nebo `error`. `error`, konec spojení nebo timeout: chyba a konec s kódem 1.
+1. Argumenty čte `ClientOptions`: `[host] [port] [--pin <sha256>] [--max-file <bajty>]` (výchozí 127.0.0.1 6464). `--pin` je 64 hex znaků, dvojtečky se ignorují. Neplatný argument: hláška s použitím a kód 1. Otisk certifikátu bere z `--pin`, jinak ze souboru `server.pin` v pracovním adresáři (spec tls). Bez platného otisku se ani neptá na jméno a skončí s kódem 1.
+2. Zeptá se na jméno a opakuje dotaz, dokud jméno neodpovídá pravidlům (spec protocol). Připojí se (timeout 5 s), provede TLS handshake s kontrolou otisku (spec tls, timeout 10 s), pošle `hello` se jménem a veřejným klíčem. Čeká nejvýš 10 s na `welcome` (odtud vlastní kanonické jméno) nebo `error`. `error`, konec spojení nebo timeout: chyba a konec s kódem 1.
 3. Dva souběžné tasky: čtení zpráv ze serveru a čtení konzole. Konec kteréhokoli ukončí klienta: `/quit` nebo konec vstupu s kódem 0, ztráta spojení (i neúspěšný zápis) s „Spojení se serverem ztraceno.“ a kódem 1. Klient sleduje vlastní jméno (`welcome`, `nickChanged`) a aktuální kontext (`context`).
 4. `CommandParser` (čistá funkce, testovatelná) rozdělí vstup jen na potřebný počet částí, takže text zprávy zůstane celý:
    - bez `/`: `chat` do aktuálního kontextu,

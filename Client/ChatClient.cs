@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
 using Client.E2ee;
@@ -6,11 +7,12 @@ using Common;
 
 namespace Client;
 
-internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextReader input, TimeSpan? welcomeTimeout = null)
+internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextReader input, TimeSpan? welcomeTimeout = null, TimeSpan? handshakeTimeout = null)
 {
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan DefaultWelcomeTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan DefaultHandshakeTimeout = TimeSpan.FromSeconds(10);
 
     private readonly ECDiffieHellman _key = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
     private readonly SemaphoreSlim _writeLock = new(1, 1);
@@ -24,9 +26,11 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
     // Asks for a name, connects, logs in and runs the receive and input loops until either ends; returns the process exit code.
     public async Task<int> RunAsync()
     {
-        if (options.Pin is not null)
+        var (pin, pinError) = Tls.ResolvePin(options.Pin, options.PinFile);
+        if (pin is null)
         {
-            view.Error("Upozornění: TLS zatím není hotové, spojení není šifrované a --pin se zatím nekontroluje.");
+            view.Error(pinError!);
+            return 1;
         }
 
         _messenger = new PrivateMessenger(new KeyStore(_key), SendAsync, view);
@@ -41,7 +45,31 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
         {
             using var timeout = new CancellationTokenSource(ConnectTimeout);
             await tcp.ConnectAsync(options.Host, options.Port, timeout.Token);
-            _stream = tcp.GetStream();
+        }
+        catch (Exception e) when (e is SocketException or OperationCanceledException or IOException)
+        {
+            view.Error($"Nelze se připojit k {options.Host}:{options.Port}.");
+            return 1;
+        }
+
+        try
+        {
+            using var timeout = new CancellationTokenSource(handshakeTimeout ?? DefaultHandshakeTimeout);
+            _stream = await Tls.AuthenticateAsync(tcp.GetStream(), options.Host, pin, timeout.Token);
+        }
+        catch (PinMismatchException e)
+        {
+            view.Error(e.Message);
+            return 1;
+        }
+        catch (Exception e) when (e is AuthenticationException or OperationCanceledException or IOException)
+        {
+            view.Error($"Zabezpečené spojení (TLS) se serverem {options.Host}:{options.Port} se nepodařilo navázat.");
+            return 1;
+        }
+
+        try
+        {
             await SendAsync(Message.Create(MessageType.Hello) with
             {
                 Content = name,
@@ -50,7 +78,7 @@ internal sealed class ChatClient(ClientOptions options, ConsoleView view, TextRe
         }
         catch (Exception e) when (e is SocketException or OperationCanceledException or IOException)
         {
-            view.Error($"Nelze se připojit k {options.Host}:{options.Port}.");
+            view.Error("Spojení se serverem ztraceno.");
             return 1;
         }
 

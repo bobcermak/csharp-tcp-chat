@@ -166,7 +166,7 @@ public sealed class NickTests : IAsyncLifetime
     {
         var input = new ScriptedInput();
         var output = new SafeWriter();
-        var client = new ChatClient(new ClientOptions("127.0.0.1", _server.Port, null, Limits.DefaultMaxFileBytes), new ConsoleView(output), input);
+        var client = new ChatClient(new ClientOptions("127.0.0.1", _server.Port, TestTls.ServerPin, Limits.DefaultMaxFileBytes), new ConsoleView(output), input);
         var run = client.RunAsync();
         input.Add(name);
         await output.WaitForAsync($"Přihlášen/a jako {name}.");

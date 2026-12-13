@@ -131,7 +131,7 @@ Co projekt musí umět.
 - Název: TLS
 - Popis: Spojení klient-server běží přes TLS se self-signed certifikátem serveru. Klient přijme jen certifikát s nastaveným SHA-256 otiskem (pinning). Cesta k certifikátu a otisk se zadávají v konfiguraci, README popisuje vygenerování.
 - Původ: zadání
-- Stav: schváleno
+- Stav: platí
 - Schváleno: 2026-12-10, Bohuslav Čermák.
 - AC:
   - AC-008.1: Podmínky: správný otisk. Výsledek: klient se připojí a chat funguje. Ověření: integrační test.

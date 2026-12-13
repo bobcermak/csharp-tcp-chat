@@ -217,7 +217,7 @@ public class ClientOptionsTests
     [Fact]
     public void UsesDefaultsWithoutArguments()
     {
-        Assert.Equal(new ClientOptions("127.0.0.1", 6464, null, Limits.DefaultMaxFileBytes), ClientOptions.Parse([]));
+        Assert.Equal(new ClientOptions("127.0.0.1", 6464, null, Limits.DefaultMaxFileBytes, "server.pin"), ClientOptions.Parse([]));
     }
 
     [Fact]
@@ -261,7 +261,7 @@ public class ChatClientTests
         using var bob = await server.LoginAsync("bob");
         var input = new ScriptedInput();
         var output = new SafeWriter();
-        var client = new ChatClient(new ClientOptions("127.0.0.1", server.Port, null, Limits.DefaultMaxFileBytes), new ConsoleView(output), input);
+        var client = new ChatClient(new ClientOptions("127.0.0.1", server.Port, TestTls.ServerPin, Limits.DefaultMaxFileBytes), new ConsoleView(output), input);
         var run = client.RunAsync();
 
         input.Add("al ice");
@@ -294,7 +294,7 @@ public class ChatClientTests
         using var bob = await server.LoginAsync("bob");
         var input = new ScriptedInput();
         var output = new SafeWriter();
-        var client = new ChatClient(new ClientOptions("127.0.0.1", server.Port, null, Limits.DefaultMaxFileBytes), new ConsoleView(output), input);
+        var client = new ChatClient(new ClientOptions("127.0.0.1", server.Port, TestTls.ServerPin, Limits.DefaultMaxFileBytes), new ConsoleView(output), input);
 
         input.Add("BOB");
 
@@ -307,7 +307,7 @@ public class ChatClientTests
     {
         var input = new ScriptedInput();
         var output = new SafeWriter();
-        var client = new ChatClient(new ClientOptions("127.0.0.1", 1, null, Limits.DefaultMaxFileBytes), new ConsoleView(output), input);
+        var client = new ChatClient(new ClientOptions("127.0.0.1", 1, TestTls.ServerPin, Limits.DefaultMaxFileBytes), new ConsoleView(output), input);
 
         input.Add("alice");
 
@@ -320,12 +320,18 @@ public class ChatClientTests
     {
         var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
         listener.Start();
+        var silent = Task.Run(async () =>
+        {
+            using var tcp = await listener.AcceptTcpClientAsync();
+            await using var tls = await TestTls.AcceptAsync(tcp.GetStream(), TestTls.Server);
+            await Task.Delay(TimeSpan.FromSeconds(3));
+        });
         try
         {
             var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
             var input = new ScriptedInput();
             var output = new SafeWriter();
-            var client = new ChatClient(new ClientOptions("127.0.0.1", port, null, Limits.DefaultMaxFileBytes), new ConsoleView(output), input, TimeSpan.FromMilliseconds(300));
+            var client = new ChatClient(new ClientOptions("127.0.0.1", port, TestTls.ServerPin, Limits.DefaultMaxFileBytes), new ConsoleView(output), input, TimeSpan.FromMilliseconds(300));
 
             input.Add("alice");
 
@@ -335,6 +341,13 @@ public class ChatClientTests
         finally
         {
             listener.Stop();
+            try
+            {
+                await silent.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (Exception e) when (e is System.Net.Sockets.SocketException or ObjectDisposedException or IOException or System.Security.Authentication.AuthenticationException)
+            {
+            }
         }
     }
 

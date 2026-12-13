@@ -220,9 +220,9 @@
 - Hotovo když: Kritéria z `Vazby` jsou ověřená, včetně prvního startu v prázdném adresáři.
 - Ověření:
   - Plán: Integrační testy se správným a špatným otiskem v čistém adresáři.
-  - Výsledek: (vyplnit po provedení)
-- Stav: nezahajeno
-- Poznámky: Dělá Filip Patrman.
+  - Výsledek: 2026-12-13, macOS (Darwin 25.6), .NET SDK 10.0.102, necommitnutý stav nad 90eaebd. `Tests/TlsTests.cs`: AC-008.1 `Ac008_1_CorrectPinConnectsAndChatWorks` (skutečný klient s pinem, chat oběma směry) a `Ac008_1_FirstStartInEmptyDirectoryGeneratesCertificateAndClientUsesServerPin` (`Tls.Prepare` v prázdném dočasném adresáři vygeneruje `server.pfx` a `server.pin`, server s tímto certifikátem, klient bez `--pin` čte `server.pin` a přihlásí se); AC-008.2 `Ac008_2_WrongPinIsRejectedAndNothingIsSent` (špatný pin, klient vypíše očekávaný i skutečný otisk, kód 1, proxy s ukončením TLS nezaznamenala žádný řádek, na serveru není přihlášený) a `Ac008_2_ForeignCertificateIsRejectedAndNothingIsSent` (útočník s jiným certifikátem mezi klientem a serverem). Navíc: chybějící a neplatný `server.pin`, server bez odpovědi na handshake, klient bez TLS je odpojen a ostatní pokračují, druhý start načte stejný certifikát bez varování, poškozený PFX se nepřepíše, parametry certifikátu, `--cert`, normalizace pinu. Mutační kontrola: s callbackem, který přijme každý certifikát, oba testy AC-008.2 selžou. Stávající testy běží přes TLS (`TestServer`, `TestClient` a `RecordingProxy` ukončují TLS). `dotnet build`: 0 chyb, 0 upozornění. `dotnet test`: 341 úspěšných, 1 neúspěšný, 0 přeskočených, třikrát po sobě; neúspěšný je `PublicKeyWithExplicitCurveParametersIsRejected`, který na macOS selhává i bez změn úkolu (export explicitních parametrů křivky tu .NET nepodporuje), na Windows neověřeno. `dotnet format --verify-no-changes`: bez změn. Ručně: server `Server.dll 6475` v prázdném adresáři vypsal varování a otisk a vytvořil `server.pfx` a `server.pin`; klient ze stejného adresáře bez `--pin`: přihlášení, chat, `/list`, `/quit`, kód 0; klient s `--pin aaaa…`: hláška nesouhlasu s oběma otisky, kód 1; klient z jiného adresáře bez pinu: hláška, kde otisk najít, kód 1. Neprovedeno: ověření na Windows (riziko SChannel; certifikát se vždy načítá ze souboru podle specu). Odchylky: README (`--pin`, stav TLS, `tools/Spy`) zůstává na T-011.
+- Stav: dokonceno
+- Poznámky: Dělá Filip Patrman. Implementace a testy 2026-12-13 Filip Patrman.
 
 ### T-010
 

@@ -1,16 +1,12 @@
-using System.Text.RegularExpressions;
 using Common;
 
 namespace Client;
 
-internal sealed partial record ClientOptions(string Host, int Port, string? Pin, long MaxFileBytes)
+internal sealed record ClientOptions(string Host, int Port, string? Pin, long MaxFileBytes, string PinFile = Tls.DefaultPinFile)
 {
     public const string DefaultHost = "127.0.0.1";
     public const int DefaultPort = 6464;
     public const string Usage = "Použití: Client [adresa] [port] [--pin <sha256>] [--max-file <bajty>]";
-
-    [GeneratedRegex(@"\A[0-9a-f]{64}\z")]
-    private static partial Regex PinPattern();
 
     // Parses "[host] [port] [--pin <sha256>] [--max-file <bytes>]"; throws ArgumentException with a message for the user.
     public static ClientOptions Parse(string[] args)
@@ -24,8 +20,8 @@ internal sealed partial record ClientOptions(string Host, int Port, string? Pin,
             switch (args[i])
             {
                 case "--pin":
-                    pin = i + 1 < args.Length ? args[++i].Replace(":", "").ToLowerInvariant() : null;
-                    if (pin is null || !PinPattern().IsMatch(pin))
+                    pin = i + 1 < args.Length ? Tls.NormalizePin(args[++i]) : null;
+                    if (pin is null)
                     {
                         throw new ArgumentException("--pin potřebuje otisk SHA-256 jako 64 hex znaků.");
                     }

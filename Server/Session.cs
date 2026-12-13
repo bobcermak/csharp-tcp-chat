@@ -1,3 +1,4 @@
+using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
@@ -330,6 +331,11 @@ internal sealed class Session
 
         try
         {
+            if (_stream is SslStream ssl && !_writerAbort.IsCancellationRequested)
+            {
+                await ssl.ShutdownAsync().WaitAsync(_server.Limits.LingerTimeout);
+            }
+
             _socket.Shutdown(SocketShutdown.Send);
             using var timeout = new CancellationTokenSource(_server.Limits.LingerTimeout);
             var buffer = new byte[16 * 1024];
@@ -337,7 +343,7 @@ internal sealed class Session
             {
             }
         }
-        catch (Exception e) when (e is SocketException or OperationCanceledException or ObjectDisposedException)
+        catch (Exception e) when (e is SocketException or OperationCanceledException or ObjectDisposedException or IOException or InvalidOperationException or NotSupportedException or TimeoutException)
         {
         }
     }

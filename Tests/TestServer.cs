@@ -1,10 +1,76 @@
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Common;
 using Server;
 
 namespace Tests;
+
+internal static class TestTls
+{
+    private static readonly Lazy<X509Certificate2> LazyServer = new(() => Create("server"));
+    private static readonly Lazy<X509Certificate2> LazyOther = new(() => Create("other"));
+
+    public static X509Certificate2 Server => LazyServer.Value;
+
+    public static X509Certificate2 Other => LazyOther.Value;
+
+    public static string ServerPin => global::Server.Tls.Fingerprint(Server);
+
+    private static X509Certificate2 Create(string name)
+    {
+        using var directory = new TempDirectory();
+        var path = directory.File(name + ".pfx");
+        global::Server.Tls.Generate(path);
+        return global::Server.Tls.Load(path);
+    }
+
+    public static async Task<SslStream> AcceptAsync(Stream inner, X509Certificate2 certificate, CancellationToken cancellationToken = default)
+    {
+        var ssl = new SslStream(inner, leaveInnerStreamOpen: false);
+        await ssl.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate }, cancellationToken);
+        return ssl;
+    }
+
+    public static async Task<SslStream> ConnectAsync(Stream inner, string pin, CancellationToken cancellationToken = default)
+    {
+        var ssl = new SslStream(inner, leaveInnerStreamOpen: false);
+        await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
+        {
+            TargetHost = "localhost",
+            EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
+            RemoteCertificateValidationCallback = (_, certificate, _, _) => certificate is not null && global::Server.Tls.Fingerprint(certificate) == pin,
+        }, cancellationToken);
+        return ssl;
+    }
+}
+
+internal sealed class TempDirectory : IDisposable
+{
+    public TempDirectory()
+    {
+        Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tcpchat-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path);
+    }
+
+    public string Path { get; }
+
+    public string File(string name) => System.IO.Path.Combine(Path, name);
+
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(Path, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+}
 
 internal sealed class TestServer : IAsyncDisposable
 {
@@ -16,7 +82,7 @@ internal sealed class TestServer : IAsyncDisposable
 
     public TestServer(SessionLimits? limits = null, RateLimitSettings? rate = null)
     {
-        _server = new ChatServer(new ServerOptions(0, Limits.MinMaxLineBytes) { Rate = rate ?? Generous }, limits);
+        _server = new ChatServer(new ServerOptions(0, Limits.MinMaxLineBytes) { Rate = rate ?? Generous }, TestTls.Server, limits);
         _server.Start();
         _acceptLoop = _server.AcceptClientsAsync(_stop.Token);
     }
@@ -38,7 +104,7 @@ internal sealed class TestServer : IAsyncDisposable
         }
 
         await tcp.ConnectAsync("127.0.0.1", _server.Port);
-        return new TestClient(tcp);
+        return new TestClient(tcp, await TestTls.ConnectAsync(tcp.GetStream(), TestTls.ServerPin));
     }
 
     public async Task<TestClient> LoginAsync(string name, int? receiveBufferSize = null)
@@ -58,10 +124,10 @@ internal sealed class TestServer : IAsyncDisposable
     }
 }
 
-internal sealed class TestClient(TcpClient tcp) : IDisposable
+internal sealed class TestClient(TcpClient tcp, Stream stream) : IDisposable
 {
-    private readonly NetworkStream _stream = tcp.GetStream();
-    private readonly LineReader _reader = new(tcp.GetStream(), Limits.DefaultMaxLineBytes);
+    private readonly Stream _stream = stream;
+    private readonly LineReader _reader = new(stream, Limits.DefaultMaxLineBytes);
 
     public Task SendAsync(Message message) => SendAsync(message.ToJson());
 
@@ -115,5 +181,9 @@ internal sealed class TestClient(TcpClient tcp) : IDisposable
         }
     }
 
-    public void Dispose() => tcp.Dispose();
+    public void Dispose()
+    {
+        _stream.Dispose();
+        tcp.Dispose();
+    }
 }
