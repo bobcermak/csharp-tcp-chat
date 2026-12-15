@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-// Usage: Spy [listenPort] [serverHost] [serverPort]; clients connect to listenPort, every line passing through is printed.
+// Usage: Spy [listenPort] [serverHost] [serverPort]; clients connect to listenPort, everything passing through is printed.
 var listenPort = args.Length > 0 ? int.Parse(args[0]) : 6465;
 var serverHost = args.Length > 1 ? args[1] : "127.0.0.1";
 var serverPort = args.Length > 2 ? int.Parse(args[2]) : 6464;
@@ -40,10 +40,9 @@ async Task RelayAsync(TcpClient client, int id)
         PumpAsync(server.GetStream(), c.GetStream(), $"#{id} server -> klient", ConsoleColor.Yellow));
 }
 
-// Copies bytes unchanged in one direction and prints every complete line it has seen.
+// Copies bytes unchanged in one direction and prints every block it has seen.
 async Task PumpAsync(NetworkStream from, NetworkStream to, string label, ConsoleColor color)
 {
-    var pending = new List<byte>();
     var buffer = new byte[64 * 1024];
     try
     {
@@ -51,18 +50,7 @@ async Task PumpAsync(NetworkStream from, NetworkStream to, string label, Console
         while ((read = await from.ReadAsync(buffer)) > 0)
         {
             await to.WriteAsync(buffer.AsMemory(0, read));
-            for (var i = 0; i < read; i++)
-            {
-                if (buffer[i] == (byte)'\n')
-                {
-                    Print(label, color, Encoding.UTF8.GetString(pending.ToArray()));
-                    pending.Clear();
-                }
-                else
-                {
-                    pending.Add(buffer[i]);
-                }
-            }
+            Print(label, color, Describe(buffer.AsSpan(0, read)));
         }
 
         to.Socket.Shutdown(SocketShutdown.Send);
@@ -70,6 +58,20 @@ async Task PumpAsync(NetworkStream from, NetworkStream to, string label, Console
     catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException)
     {
     }
+}
+
+// Shows readable text as it is and anything else (TLS) as its size and first bytes in hex, so it cannot break the terminal.
+string Describe(ReadOnlySpan<byte> data)
+{
+    const int previewBytes = 24;
+    var text = Encoding.UTF8.GetString(data).TrimEnd('\r', '\n');
+    if (!text.Any(c => c == '�' || (char.IsControl(c) && c is not ('\r' or '\n' or '\t'))))
+    {
+        return text;
+    }
+
+    var preview = Convert.ToHexString(data[..Math.Min(previewBytes, data.Length)]);
+    return $"[nečitelná data, {data.Length} B] {preview}{(data.Length > previewBytes ? "..." : "")}";
 }
 
 void Print(string label, ConsoleColor color, string line)

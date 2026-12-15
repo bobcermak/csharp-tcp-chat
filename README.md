@@ -155,7 +155,7 @@ The details are in the specs (in Czech):
 
 ## 🕵️ What an attacker on the network sees
 
-The [`tools/Spy`](tools/Spy/Program.cs) tool sits between the clients and the server, forwards everything unchanged and prints every line. Because the connection uses TLS, the spy sees only unreadable encrypted bytes, neither the public chat nor the names. The client still gets through because the certificate belongs to the server and the fingerprint matches. If the spy presented its own certificate, the client would refuse the connection.
+The [`tools/Spy`](tools/Spy/Program.cs) tool sits between the clients and the server, forwards everything unchanged and prints every captured block. Because the connection uses TLS, the spy sees only unreadable encrypted bytes (it prints their size and the first bytes in hex), neither the public chat nor the names. The client still gets through because the certificate belongs to the server and the fingerprint matches. If the spy presented its own certificate, the client would refuse the connection.
 
 ```powershell
 dotnet run --project Server
