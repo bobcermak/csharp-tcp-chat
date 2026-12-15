@@ -1,5 +1,6 @@
 ---
 name: add-skills
+model: sonnet
 description: Zjistí stack projektu a doporučí a po schválení nainstaluje skills z oficiálních repozitářů výrobců (find-skills, frontend, backend, databáze, platby...), pak je zkontroluje na prompt injection. Použij sám, když projekt začne používat technologii, ke které nemáš skill, když se uživatel ptá na skills nebo když to vyžaduje /setup-workflow.
 argument-hint: [technologie]
 ---

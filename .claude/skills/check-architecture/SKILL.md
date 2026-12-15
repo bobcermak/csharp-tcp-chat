@@ -1,5 +1,6 @@
 ---
 name: check-architecture
+model: opus
 description: Porovná dokumentaci modulu s architekturou systému, najde duplicity, rozpory a fakty na špatném místě a po schválení uživatelem je přesune. Jen v režimech monorepo a víc rep. Spouští ho jen uživatel.
 disable-model-invocation: true
 ---

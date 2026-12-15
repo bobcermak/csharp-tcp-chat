@@ -1,0 +1,19 @@
+# Výchozí model skills a agentů workflow: <název> <haiku|sonnet|opus|session>
+# session = bez řádku model:, běží na modelu sezení.
+# Projekt to mění klíčem "model.<název>" v .claude/workflow.json, ne tady.
+# Pak spusť: bash .claude/workflow/scripts/apply-models.sh
+add-skills sonnet
+check-architecture opus
+create-agent sonnet
+create-skill sonnet
+design opus
+explain sonnet
+implement sonnet
+interactions sonnet
+readme sonnet
+setup-workflow opus
+sync-notion haiku
+update-workflow sonnet
+visual-design opus
+design-critic opus
+ui-critic sonnet

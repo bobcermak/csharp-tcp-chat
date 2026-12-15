@@ -1,5 +1,6 @@
 ---
 name: explain
+model: sonnet
 description: Vysvětlí cokoliv (kód, pojem, spec, rozhodnutí, tok, chybu, technologii, krok workflow) lidsky, přesně krok po kroku a nakreslené přímo v chatu. Použij sám, když uživatel napíše "vysvětli", "jak funguje", "co je", "proč", "nechápu", "polopatě", "nakresli mi to" nebo zavolá /explain.
 argument-hint: [co vysvětlit]
 ---

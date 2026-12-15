@@ -42,5 +42,11 @@ Přidej záznam do `docs/DECISIONS.md`. Když se tím mění aktuální chován�
 ## Skills
 Když projekt používá technologii, ke které nemáš skill, nabídni skill `add-skills`. Skills instaluj jen z oficiálních repozitářů výrobců, jen po výslovném souhlasu uživatele a po instalaci je celé zkontroluj. Když v projektu podruhé děláš stejný postup (nasazení, vydání, migrace…), nabídni z něj vlastní skill skillem `create-skill`. Když opakovaně zadáváš stejný samostatný úkol, který zahlcuje kontext nebo potřebuje nezávislý pohled (průzkum, recenze, testy), nabídni z něj subagenta skillem `create-agent`.
 
+## Modely a tokeny
+- Hledání napříč kódem, dlouhé logy a výstupy testů svěř subagentovi a do kontextu si vezmi jen závěr. Malý úkol (pár souborů) udělej sám, subagent začíná bez kontextu a načítá ho znovu.
+- Subagentovi bez `model` ve frontmatteru zadej model: `haiku` na hledání a mechanické úkoly, `sonnet` na běžný kód a testy, `opus` jen na návrh, kritiku a těžké ladění.
+- Skills workflow si model volí samy. Mimo ně model sezení přepíná jen uživatel přes `/model`: když dlouho děláš mechanickou práci na Opusu, doporuč Sonnet.
+- Chce-li uživatel jiný model skillu nebo agenta, zapiš do `.claude/workflow.json` klíč `"model.<název>": "haiku|sonnet|opus|session"` (výchozí: klíč smaž) a spusť `bash .claude/workflow/scripts/apply-models.sh`. Frontmatter neměň ručně.
+
 ## Git
 Necommituj ani nepushuj, pokud o to uživatel výslovně nepožádá.

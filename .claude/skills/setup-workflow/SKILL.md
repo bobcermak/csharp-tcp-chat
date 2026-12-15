@@ -1,5 +1,6 @@
 ---
 name: setup-workflow
+model: opus
 description: Nastaví agentic workflow v projektu, do kterého ho nakopíroval /install-workflow. Zvolí režim (jeden projekt, monorepo, víc rep), založí docs a config, převede starou verzi a po krocích se schválením vyplní CLAUDE.md, požadavky, architekturu se specy a skills podle stacku. Jde spustit znovu a doplnit, co chybí. Spouští ho jen uživatel.
 disable-model-invocation: true
 argument-hint: [název projektu]
@@ -48,10 +49,11 @@ Navrhni, co se vytvoří, a po schválení to vytvoř. Existující soubory nep�
     "architectureBranch": "<jen multirepo, výchozí main>",
     "architecturePath": "<jen multirepo, relativní cesta ke klonu>",
     "sprintDays": "<délka sprintu ve dnech, výchozí 14>",
-    "notionTasksDatabase": "<ID nebo URL databáze úkolů v Notionu, když je nastavená>"
+    "notionTasksDatabase": "<ID nebo URL databáze úkolů v Notionu, když je nastavená>",
+    "model.<název skillu nebo agenta>": "<haiku | sonnet | opus | session, jen když projekt chce jiný než výchozí model z .claude/workflow/models.txt>"
   }
   ```
-  Nepotřebné klíče vynech.
+  Nepotřebné klíče vynech. Klíče `model.*` při setupu nezakládej, jen když o ně uživatel požádá.
 - `.claude/workflow-sync-point`: jen hash commitu repa workflow, ze kterého jsou soubory v `.claude/workflow/`, bez konce řádku. Hash předá `/install-workflow`. Když setup běží samostatně a soubor chybí, nezakládej ho a řekni, že ho doplní `/update-workflow`. Existující hash neměň. V monorepu je jen v kořeni.
 - `docs/TASKS.md` ze šablony doplň o první sprint: číslo 1, domluvené období a cíl.
 - Jen když uživatel Notion chce: vytvoř databázi (jen když s vytvořením souhlasil), nebo zkontroluj existující, a po zápisu `docs/TASKS.md` spusť `sync-notion`. Bez Notionu tento bod vynech.
@@ -106,6 +108,7 @@ Uveď změněné soubory (u multirepo zvlášť v repu architektury), co zůstal
 - `/create-skill` udělá z opakovaného postupu vlastní skill projektu (agent ho nabízí i sám),
 - `/create-agent` udělá z opakovaného samostatného úkolu (recenze, průzkum, testy) vlastního subagenta projektu (agent ho nabízí i sám),
 - `/sync-notion` dorovná úkoly v Notionu (běží i samo po každé změně úkolů),
+- každý skill a agent workflow má svůj model (Opus na návrh, Sonnet na implementaci, Haiku na Notion); jiný model stačí říct v chatu, například „implement chci na Opusu“,
 - `/check-architecture` hlídá, že fakta mezi moduly jsou na správném místě (monorepo, multirepo).
 
 Připomeň commit; u multirepo nejdřív repo architektury, pak modul. Při lokální instalaci řekni, že soubory workflow v `.gitignore` se necommitují, commituje se jen dokumentace projektu.

@@ -1,5 +1,6 @@
 ---
 name: ui-critic
+model: sonnet
 description: Slepě posoudí snímky obrazovek aplikace a najde, co působí šablonovitě, generovaně nebo nedotaženě (rovnoměrnost, šablonová kompozice, výchozí vzhled knihovny, prázdno, chybějící odezva). Použij v kontrole skillu visual-design nebo když uživatel chce nezávislý pohled na vzhled. Prompt obsahuje jen cesty ke snímkům a jednu větu o tom, pro koho aplikace je, nic o tom, co se měnilo.
 tools: Read, Glob
 ---

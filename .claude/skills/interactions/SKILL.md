@@ -1,5 +1,6 @@
 ---
 name: interactions
+model: sonnet
 description: Projde tlačítka a ovládací prvky aplikace (web, React Native, Expo, SwiftUI, Flutter) a po schválení je vylepší 14 vzory interakce: spinner a fajfka, podržet nebo posunout pro potvrzení, zatřesení při chybě, „Zkopírováno“, důvod zablokování, Zpět místo potvrzení, skutečný průběh, haptika a další. Staví je jako znovupoužitelné komponenty. Použij sám, když uživatel chce, aby aplikace nebo tlačítka působila živě, prémiově, „ne jako AI“, nebo zavolá /interactions. Při běžném psaní UI se řiď jen souborem patterns.md.
 argument-hint: [obrazovka, komponenta nebo prázdné pro celou aplikaci]
 ---

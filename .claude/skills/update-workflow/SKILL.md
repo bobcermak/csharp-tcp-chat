@@ -1,5 +1,6 @@
 ---
 name: update-workflow
+model: sonnet
 description: Převezme do tohoto projektu novou verzi agentic workflow z jeho repa na GitHubu. Aktualizuje zkopírované skills, agenta, pravidla, skripty a šablony (vlastní úpravy projektu zachová) a změny šablon převede do dokumentace projektu. Na začátku ukáže jeden plán, po jediném schválení vše provede sám. Jiných projektů se nedotkne. Spouští ho jen uživatel.
 disable-model-invocation: true
 ---
@@ -31,6 +32,8 @@ Každý commit zařaď:
 ## 2. Soubory workflow
 Porovnej soubory workflow ve třech verzích: v projektu, v sync pointu a v cíli. Soubory workflow jsou všechny soubory pod `.claude/skills/`, `.claude/agents/` a `.claude/workflow/`, které jsou v repu workflow v sync pointu nebo v cíli. Ostatní soubory v těchto složkách (například skills třetích stran ze `skills-lock.json`) nejsou workflow a nesahej na ně.
 
+Řádek `model:` ve frontmatteru skills a agentů při porovnání ignoruj: zapisuje ho skript `apply-models.sh` podle `.claude/workflow/models.txt` a klíčů `model.<název>` v `.claude/workflow.json`, takže to není úprava projektu.
+
 Každý soubor zařaď a urči výchozí akci:
 - **aktuální**: v projektu je stejný jako v cíli. Nic.
 - **aktualizovat**: v projektu je stejný jako v sync pointu. Přepíše se cílovou verzí.
@@ -58,6 +61,6 @@ Ukaž jeden přehled:
 Pak se jednou zeptej, jestli plán provést, nástrojem pro otázky s možnostmi (AskUserQuestion), aby uživatel odpovídal Enterem: „Provést (doporučeno)“ a „Zrušit“. Zvolená možnost je výslovné schválení. Uživatel může v odpovědi cokoli vyřadit nebo změnit (například přeskočit commit nebo vrátit smazaný soubor). Plán uprav podle odpovědi a dál se neptej. Dotaz bez souhlasu není schválení: odpověz a zeptej se znovu.
 
 ## 5. Provedení a závěr
-Po schválení proveď celý plán bez dalších dotazů: zapiš soubory workflow, převeď commity typu projekt a nakonec zapiš do `.claude/workflow-sync-point` hash cíle (jen hash, bez konce řádku). Commity, které uživatel přeskočil, se tím berou jako rozhodnuté. Když se uprostřed něco nepovede (chyba `gh`, soubor nejde zapsat), zastav se a zapiš do sync pointu jen hash posledního commitu, jehož změny jsou v projektu celé. Příští spuštění pokračuje od něj.
+Po schválení proveď celý plán bez dalších dotazů: zapiš soubory workflow, spusť `bash .claude/workflow/scripts/apply-models.sh` (vrátí modely nastavené projektem), převeď commity typu projekt a nakonec zapiš do `.claude/workflow-sync-point` hash cíle (jen hash, bez konce řádku). Commity, které uživatel přeskočil, se tím berou jako rozhodnuté. Když se uprostřed něco nepovede (chyba `gh`, soubor nejde zapsat), zastav se a zapiš do sync pointu jen hash posledního commitu, jehož změny jsou v projektu celé. Příští spuštění pokračuje od něj.
 
-Nic necommituj. Na závěr uveď aktualizované soubory workflow, sloučené soubory a co z nové verze se do nich nedostalo, převzaté a přeskočené commity, změněné soubory projektu, značky `TODO(workflow)` a aktuální sync point. Řekni, že nové skills, agent a pravidla se načtou v novém sezení.
+Nic necommituj. Na závěr uveď aktualizované soubory workflow, sloučené soubory a co z nové verze se do nich nedostalo, převzaté a přeskočené commity, změněné soubory projektu, značky `TODO(workflow)`, modely změněné skriptem `apply-models.sh` a aktuální sync point. Řekni, že nové skills, agent a pravidla se načtou v novém sezení.

@@ -1,5 +1,6 @@
 ---
 name: implement
+model: sonnet
 description: Implementuje schválený úkol z docs/TASKS.md, u funkce jeden další podúkol: testy, kód, kontroly, code review a přepis návrhů na platný text. V projektu s .claude/workflow.json. Spouští ho jen uživatel, ideálně v novém chatu.
 argument-hint: <T-xxx>
 disable-model-invocation: true
@@ -50,4 +51,4 @@ Když úkol mění UI (obrazovku, komponentu, styly), udělej i kontrolu vzhledu
 Když byl tohle poslední podúkol, zkontroluj, že v dokumentaci nezůstal žádný návrh nadřazeného úkolu. Požadavky a nové specy funkce přepni na `platí`, nadřazený úkol odeber z `Vazby` a přepni na `dokonceno`.
 
 ## 6. Závěr
-Uveď, co je hotové, výsledky kontrol, u UI i výsledek kontroly vzhledu (co našel `ui-critic` a co se opravilo, nebo proč neproběhla) a co zůstalo otevřené. Doporuč commit. Když zbývají podúkoly, doporuč nový chat a v něm `/implement T-xxx` s ID dalšího podúkolu.
+Uveď, co je hotové, výsledky kontrol, u UI i výsledek kontroly vzhledu (co našel `ui-critic` a co se opravilo, nebo proč neproběhla) a co zůstalo otevřené. Doporuč commit. Když zbývají podúkoly, doporuč nový chat a v něm `/implement T-xxx` s ID dalšího podúkolu. Když byl úkol na jeden průchod moc velký nebo složitý (opakované chyby, mnoho souborů), řekni to a doporuč ho přes `/design` rozdělit na menší podúkoly.

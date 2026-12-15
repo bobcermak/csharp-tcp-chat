@@ -1,5 +1,6 @@
 ---
 name: create-skill
+model: sonnet
 description: Navrhne a po schválení vytvoří nový skill projektu v .claude/skills/ z postupu, který se v projektu opakuje (nasazení, vydání verze, migrace, přidání endpointu, kontrola před commitem...). Použij sám, když stejný postup děláš podruhé, když uživatel popíše svůj opakovaný postup, nebo když řekne "zapamatuj si, jak se to dělá", "udělej z toho skill", "vytvoř skill", nebo zavolá /create-skill.
 argument-hint: [postup nebo název skillu]
 ---
@@ -31,6 +32,7 @@ name: <název: malá písmena a spojovníky, sloveso nebo činnost, nekoliduje s
 description: <Co skill dělá. Kdy ho použít: konkrétní situace a slova, kterými o to uživatel žádá. Podle tohoto textu agent pozná, kdy skill spustit.>
 disable-model-invocation: true   # jen když skill dělá nevratnou nebo navenek viditelnou akci (nasazení, vydání, mazání, platba, zpráva lidem)
 argument-hint: <jen když skill bere argumenty>
+model: <haiku na mechanický postup, sonnet na běžný, opus jen na návrh a těžká rozhodnutí>
 ---
 
 <Jedna věta: co děláš, s $ARGUMENTS, když skill bere argumenty.>

@@ -1,5 +1,6 @@
 ---
 name: design
+model: opus
 description: Navrhne změnu chování projektu, malou i větší funkci, v krocích: rozsah, požadavky, návrh ve specech, kritika, schválení uživatelem a úkol k implementaci. Kód nemění. Pro novou funkci, změnu chování popsaného ve specu nebo změnu rozhraní v projektu s .claude/workflow.json. Spouští ho jen uživatel.
 argument-hint: <téma>
 disable-model-invocation: true

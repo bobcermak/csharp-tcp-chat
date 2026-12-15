@@ -1,5 +1,6 @@
 ---
 name: design-critic
+model: opus
 description: Kriticky zhodnotí návrh nebo plán projektu před implementací. Hledá konkrétní situace, kde selže, a skryté předpoklady. Použij, když o kritiku návrhu požádá uživatel nebo ji vyžaduje skill. Prompt musí obsahovat celý hodnocený návrh, protože agent konverzaci nevidí.
 tools: Read, Grep, Glob, Bash
 ---

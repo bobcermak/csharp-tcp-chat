@@ -1,5 +1,6 @@
 ---
 name: sync-notion
+model: haiku
 description: Zrcadlí úkoly a sprinty z docs/TASKS.md do Notion databáze projektu (TASKS.md je zdroj pravdy). Použij sám po každé změně úkolů, když má .claude/workflow.json klíč notionTasksDatabase, a když uživatel chce Notion aktualizovat nebo připojit.
 argument-hint: [T-xxx ...]
 ---

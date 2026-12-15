@@ -1,5 +1,6 @@
 ---
 name: visual-design
+model: opus
 description: Navrhne nebo opraví vzhled aplikace (web, React Native, Expo, SwiftUI, Flutter) tak, aby nepůsobil šablonovitě: zvolí s uživatelem jeden vizuální směr, z něj odvodí tokeny (typografie, mezery, barvy, rádiusy, pohyb), po schválení je uplatní na komponenty a obrazovky a výsledek zkontroluje proti znakům šablonovitého UI a slepým kritikem. Použij sám, když uživatel chce nový nebo lepší vzhled, když UI působí genericky, „jako od AI“, levně nebo nejednotně, nebo zavolá /visual-design. Chování tlačítek řeší skill interactions.
 argument-hint: [obrazovka, komponenta nebo prázdné pro celou aplikaci]
 ---

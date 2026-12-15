@@ -1,5 +1,6 @@
 ---
 name: readme
+model: sonnet
 description: Vytvoří nebo přepíše profesionální, vizuálně působivé README projektu: hero banner, badge, screenshoty v mockupech zařízení, diagram architektury, funkce, rychlý start a struktura. Použij sám, když uživatel chce README ("udělej README", "hezké README", "README pro GitHub"), a nabídni ho na konci setupu nebo před zveřejněním projektu.
 argument-hint: [co zdůraznit]
 ---

@@ -1,5 +1,6 @@
 ---
 name: create-agent
+model: sonnet
 description: Navrhne a po schválení vytvoří nového subagenta projektu v .claude/agents/ pro úkol, který potřebuje vlastní čistý kontext nebo omezené nástroje (recenze bezpečnosti, kontrola migrací, psaní testů, průzkum velké části kódu jen pro čtení...). Použij sám, když opakovaně zadáváš stejný samostatný úkol, který zahlcuje kontext, když uživatel popíše takovou roli, nebo když řekne "udělej agenta", "vytvoř subagenta", nebo zavolá /create-agent.
 argument-hint: [role nebo název agenta]
 ---
@@ -35,6 +36,7 @@ Ukaž celý obsah agenta a cestu `.claude/agents/<název>.md` (v monorepu v koř
 name: <název: malá písmena a spojovníky, role, nekoliduje s existujícím agentem>
 description: <Co agent dělá. Kdy ho použít: konkrétní situace. Co musí obsahovat prompt. Podle tohoto textu hlavní agent pozná, kdy ho zavolat.>
 tools: <výčet nástrojů, například Read, Grep, Glob>
+model: <haiku, sonnet nebo opus>
 ---
 
 <Kdo jsi a co je tvůj úkol, jednou nebo dvěma větami. Co nesmíš dělat.>
@@ -51,6 +53,7 @@ tools: <výčet nástrojů, například Read, Grep, Glob>
 Pravidla obsahu:
 - Krátce a konkrétně: cesty a příkazy z projektu, žádné obecné rady.
 - Vždy uveď `tools`. Bez něj agent dostane všechny nástroje hlavního agenta.
+- Vždy uveď `model`, nejlevnější, který úkol zvládne: `haiku` na průzkum, hledání a jednoduché kontroly, `sonnet` na recenze, testy a běžný kód, `opus` jen na kritiku návrhu, bezpečnost a těžké ladění. Bez něj agent běží na modelu hlavního sezení.
 - Výstup musí jít použít bez dalšího čtení: hlavní agent vidí jen výsledek, ne práci agenta.
 - Žádné tajné údaje, tokeny, absolutní cesty z tohoto počítače, stahování a spouštění skriptů z internetu, URL mimo oficiální domény výrobců.
 - Jazyk podle sekce `Jazyk` v `CLAUDE.md`, příkazy a kód beze změny. Žádné dlouhé pomlčky.
